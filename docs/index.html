@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FreshJam 仕様書</title>
+<meta name="description" content="FreshJam: 既製マイコンボードをHeadless IchigoJam化する組み込み型BASIC環境。WeAct RP2350B版仕様書。">
+<style>
+:root { color-scheme: light dark; --bg:#fff; --fg:#1a1a1a; --muted:#666; --border:#ddd; --code:#f4f4f4; --accent:#0b6e4f; }
+@media (prefers-color-scheme: dark) { :root { --bg:#16181a; --fg:#e8e8e8; --muted:#9aa0a6; --border:#333; --code:#22262a; --accent:#4cc38a; } }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; line-height:1.75; }
+header, main, footer { max-width:860px; margin:0 auto; padding:0 20px; }
+header { padding-top:32px; }
+nav.links a { margin-right:16px; }
+a { color:var(--accent); }
+h1 { font-size:1.9rem; line-height:1.3; }
+h2 { margin-top:2.2em; border-bottom:2px solid var(--border); padding-bottom:.3em; }
+h3 { margin-top:1.8em; }
+code { background:var(--code); padding:.1em .35em; border-radius:4px; font-size:.92em; }
+pre { background:var(--code); padding:14px 16px; border-radius:8px; overflow-x:auto; }
+pre code { background:none; padding:0; }
+.tablewrap { overflow-x:auto; margin:1em 0; }
+table { border-collapse:collapse; width:100%; font-size:.93em; }
+th, td { border:1px solid var(--border); padding:6px 10px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+img { max-width:100%; height:auto; }
+details.toc { border:1px solid var(--border); border-radius:8px; padding:12px 18px; margin:24px 0; }
+details.toc ul { margin:8px 0; padding-left:1.2em; }
+details.toc li.lv3 { margin-left:1.2em; font-size:.93em; }
+footer { color:var(--muted); font-size:.9em; padding:32px 20px 48px; border-top:1px solid var(--border); margin-top:48px; }
+</style>
+</head>
+<body>
+<header>
+<nav class="links">
+<a href="https://github.com/tanatata-rgb/FreshJam">GitHubリポジトリ</a>
+<a href="https://github.com/tanatata-rgb/FreshJam#pcdc-ichigojam-p-usb-hostdevice-switch">P+CDC</a>
+<a href="pcdc-porting.md">P+CDC移植ガイド</a>
+<a href="specification.md">仕様書Markdown原稿</a>
+</nav>
+<details class="toc"><summary>目次</summary><ul>
+<li class="lv2"><a href="#h-1">1. 概要と理念</a></li>
+<li class="lv3"><a href="#h-1-1">1.1 基本方針</a></li>
+<li class="lv2"><a href="#h-2">2. 対象ハードウェア</a></li>
+<li class="lv2"><a href="#h-3">3. 起動表示</a></li>
+<li class="lv2"><a href="#h-4">4. メモリマップ</a></li>
+<li class="lv3"><a href="#h-4-1-list">4.1 LIST</a></li>
+<li class="lv3"><a href="#h-4-2">4.2 エイリアス方式</a></li>
+<li class="lv3"><a href="#h-4-3-copy">4.3 COPYの意味論</a></li>
+<li class="lv2"><a href="#h-5">5. 配列</a></li>
+<li class="lv2"><a href="#h-6-i-o">6. I/Oの構成</a></li>
+<li class="lv2"><a href="#h-7">7. ピン配置（ブロック配置）</a></li>
+<li class="lv3"><a href="#h-7-1-pwm">7.1 PWMの独立周期</a></li>
+<li class="lv3"><a href="#h-7-2-clo">7.2 初期状態とCLO</a></li>
+<li class="lv2"><a href="#h-8">8. 命令の拡張点</a></li>
+<li class="lv3"><a href="#h-8-1-out-in">8.1 OUT／IN</a></li>
+<li class="lv3"><a href="#h-8-2-17">8.2 17番ピン</a></li>
+<li class="lv3"><a href="#h-8-3-ana">8.3 ANA</a></li>
+<li class="lv3"><a href="#h-8-4-dac">8.4 DAC</a></li>
+<li class="lv3"><a href="#h-8-5-pwm">8.5 PWM</a></li>
+<li class="lv3"><a href="#h-8-6-btn">8.6 BTN</a></li>
+<li class="lv3"><a href="#h-8-7-beep-play">8.7 BEEP／PLAY</a></li>
+<li class="lv3"><a href="#h-8-8-ver-usr-scr">8.8 VER／USR／SCR</a></li>
+<li class="lv2"><a href="#h-9-i2c">9. シリアルとI2C</a></li>
+<li class="lv3"><a href="#h-9-1-3">9.1 シリアル3系統</a></li>
+<li class="lv3"><a href="#h-9-2-uart-bps">9.2 UART命令とBPS命令</a></li>
+<li class="lv3"><a href="#h-9-3-i2c">9.3 I2C</a></li>
+<li class="lv2"><a href="#h-10">10. 保存と自動実行</a></li>
+<li class="lv3"><a href="#h-10-1-save-load">10.1 SAVE／LOAD</a></li>
+<li class="lv3"><a href="#h-10-2">10.2 自動実行</a></li>
+<li class="lv2"><a href="#h-11">11. 互換性</a></li>
+<li class="lv3"><a href="#h-11-1-ichigocake">11.1 IchigoCakeとの互換性</a></li>
+<li class="lv3"><a href="#h-11-2">11.2 トークンと保存形式</a></li>
+<li class="lv3"><a href="#h-11-3">11.3 モニター環境</a></li>
+<li class="lv2"><a href="#h-12">12. 未実装・将来構想</a></li>
+<li class="lv3"><a href="#h-12-1-i2s">12.1 I2S</a></li>
+<li class="lv3"><a href="#h-12-2-spi">12.2 SPI</a></li>
+<li class="lv3"><a href="#h-12-3">12.3 その他</a></li>
+<li class="lv2"><a href="#h-13">13. 実機確認状況</a></li>
+<li class="lv3"><a href="#h-13-1-2026-12-19-uf2-v0-2">13.1 確認済み（2026-12-19実機検証、UF2 v0.2）</a></li>
+<li class="lv3"><a href="#h-13-2">13.2 未確認</a></li>
+<li class="lv2"><a href="#h-14">14. 受け入れ検証項目</a></li>
+<li class="lv2"><a href="#h-a">付録A. ピン配置図</a></li>
+<li class="lv2"><a href="#h-b">付録B. 関連プロジェクト</a></li>
+<li class="lv2"><a href="#h-c-basic">付録C. BASICリファレンス</a></li>
+<li class="lv3"><a href="#h-">区分の凡例</a></li>
+<li class="lv3"><a href="#h-c-1">C.1 制御</a></li>
+<li class="lv3"><a href="#h-c-2">C.2 入出力・画面</a></li>
+<li class="lv3"><a href="#h-c-3">C.3 メモリ・配列</a></li>
+<li class="lv3"><a href="#h-c-4-i-o">C.4 I/O</a></li>
+<li class="lv3"><a href="#h-c-5">C.5 通信</a></li>
+<li class="lv3"><a href="#h-c-6">C.6 サウンド</a></li>
+<li class="lv3"><a href="#h-c-7">C.7 ファイル・システム</a></li>
+<li class="lv3"><a href="#h-c-8">C.8 演算・関数</a></li>
+<li class="lv3"><a href="#h-c-9">C.9 文字列</a></li>
+<li class="lv3"><a href="#h-c-10">C.10 使えない命令</a></li>
+</ul></details>
+</header>
+<main>
+<h1 id="h-freshjam-rev-0-4">FreshJam 仕様書 Rev.0.4</h1>
+<p>作成: 2026-12-19状態: RP2350B実機版（UF2 v0.2）を実装し、2026-12-19にループバック治具等による実機検証を実施した。主要機能の確認結果と、未確認項目は第13章に分けて明記する。</p>
+<p>本書は、仕様書Rev.0.3、RP2350B実装レポート、および2026-12-18〜19の決定事項を統合した現行仕様である。旧仕様と矛盾する場合は、本書を優先する。</p>
+<h2 id="h-1">1. 概要と理念</h2>
+<p><strong>IchigoJamを作るのではなく、世の中にあるものをIchigoJamにする。</strong></p>
+<p>FreshJamは、既製マイコンボードにIchigoJam BASICを搭載し、電子工作・ロボット制御向けの組み込み型BASIC環境を構築する構想である。専用基板は作らない（ファブレス方針）。</p>
+<p>多機能PC的な万能さは追究しない。ロボットや計測機材などの作品に組み込んで、沢山のモーターやサーボを動かすこと、多チャンネルでセンシングやロギングを行うこと、それらを組み合わせた自律的な制御を行うことができることを目標とする。</p>
+<p>売りは次の三つである。</p>
+<ol>
+<li><strong>多I/O</strong> — 独立ピン方式によるOUT16／IN16、DAC8／ANA8、双方向17番</li>
+<li><strong>圧倒的低コスト</strong> — 既製ボードのみで構成し、専用基板を作らない</li>
+<li><strong>ハードウェア品質</strong> — RP2350Bの素性の良さと実機検収</li>
+</ol>
+<h3 id="h-1-1">1.1 基本方針</h3>
+<ul>
+<li>ビデオ出力と物理キーボードを省略するHeadless構成とする。仮想VRAM（32×24、768B）は維持する。</li>
+<li>符号付き16bit整数（-32768〜32767）を維持する。32bit整数化は初期対象外とする。</li>
+<li>独自命令はなるべく追加せず、既存命令の引数・有効範囲を拡張する。既存のIchigoJam関連書籍の常識的な読み替え範囲でプログラミングできることを開発理念とする。拡張は未使用の記法空間に置き、基本リファレンスは崩さない。</li>
+<li>本家IchigoJam（IchigoJam/ichigojam-firm、MIT）を開発母体とし、派生版は研究・参考対象とする。</li>
+<li>IchigoCake専用のPC.*コマンド（PanCake相当）は完全にオミットする。外部UARTに実物のPanCakeを繋ぐ経路は残る。</li>
+<li>BASICコアは1.4.3系とし、既存トークン番号と保存LIST形式を維持する。DACは拡張命令として追加し、VERSION15化によるトークンずれは起こさない。</li>
+</ul>
+<h2 id="h-2">2. 対象ハードウェア</h2>
+<ul>
+<li>RP2040／RP2350系をはじめ、様々なマイコンボードへの展開を予定している。仕様は各マイコンボードに依存するが、開発理念は同一である。</li>
+<li>最初の開発対象は、比較的安価で入手性が良く、全I/Oにアクセス可能というメリットからWeAct RP2350B Core Boardとした。本書は、その開発理念を同ボードで実装した場合の仕様例示であり、ピン配置等は同ボードを前提とする。</li>
+<li>GPIOは48本を引き出し、うち43本をFreshJamの機能に割り当てる。残り5本は将来I2S用2本と将来SPI用3本である。</li>
+<li>GP23はオンボードKEY、GP25はオンボードLEDに接続されているため、それぞれBTNとLEDに割り当てる。</li>
+<li>GP0はPSRAM CSと共用だが、FreshJamではPSRAM搭載を前提にしない。</li>
+<li>IN1〜8／ANA1〜8のピンはADCピンのため、5V入力は不可とする。</li>
+</ul>
+<h2 id="h-3">3. 起動表示</h2>
+<p>起動タイトルは次の5行とする。表記と空白は指定そのままで、3行目の<code>ANA8</code>と<code>(+17)</code>の間は空白2つである。</p>
+<pre><code>FreshJam BASIC 1.4.3 RP2350b
+forked by TANAENG
+OUT16 IN16 DAC8 ANA8  (+17)
+PROG16KB / ARRAY5120 / FILES64
+OK</code></pre>
+<ul>
+<li>起動時はUSB CDCの列挙を最大0.8秒待ってからタイトルを表示する（BTN押下で待ちを打ち切る）。CDC接続時のタイトル再送は行わない。後から接続したターミナルでタイトルを見たい場合は<code>RESET</code>（ソフトウェア再起動、CDC接続は維持）を使う。</li>
+<li><code>RESET</code>はインタープリタだけを再起動するソフトウェアリセットである。CDC／UART0接続は維持したままタイトル5行と<code>OK</code>を再表示し、I/Oを初期状態へ戻し、プログラム・変数・配列・VRAM・PCGを含む仮想RAM全体（#7800〜#7FFFのユーザー作業・マシン語領域を含む）を初期化する。<code>@ARUN</code>があれば電源投入時と同じく2秒待ちの後に自動実行し、ESC／BTNで抑止できる。Flash保存データは維持される。ボード全体のリセットは物理RESETボタンや電源再投入による。</li>
+<li><code>@ARUN</code>自動実行時はタイトルと<code>OK</code>の表示を抑止する。</li>
+<li>2026-12-19に、ターミナルとIJMonitorの32×24画面の両方で5行タイトルが表示されることを実機で確認した。IJMonitor側では直前の<code>OK</code>が上に残り、その下にタイトルが続く場合がある。</li>
+</ul>
+<h2 id="h-4">4. メモリマップ</h2>
+<p>仮想マップは互換性のために固定し、実メモリ配置は実装都合で決める。配置変更がBASIC側に影響しない分離を保つ。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>開始</th><th>終端</th><th>容量</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>#0000</td><td>#06FF</td><td>1792B</td><td>CHAR</td></tr>
+<tr><td>#0700</td><td>#07FF</td><td>256B</td><td>PCG</td></tr>
+<tr><td>#0800</td><td>#08CB</td><td>204B</td><td>VAR（配列[0]〜[101]のエイリアス）</td></tr>
+<tr><td>#08CC</td><td>#08FF</td><td>52B</td><td>変数A〜Z</td></tr>
+<tr><td>#0900</td><td>#0BFF</td><td>768B</td><td>VRAM（仮想、32×24）</td></tr>
+<tr><td>#0C00</td><td>#0DFF</td><td>512B</td><td>VAR2（配列[102]〜[357]のエイリアス）</td></tr>
+<tr><td>#0E00</td><td>#4DFF</td><td>16384B</td><td>LIST（16KiB）</td></tr>
+<tr><td>#4E00</td><td>#4E01</td><td>2B</td><td>LIST終端</td></tr>
+<tr><td>#4E02</td><td>#4FFF</td><td>510B</td><td>管理領域（キーバッファ等）</td></tr>
+<tr><td>#5000</td><td>#57FF</td><td>2048B</td><td>連続配列実体・第0系統（[0,0]〜[0,1023]）</td></tr>
+<tr><td>#5800</td><td>#77FF</td><td>8192B</td><td>連続配列実体・第1〜16系統（各256要素）</td></tr>
+<tr><td>#7800</td><td>#7FFF</td><td>2048B</td><td>ユーザー作業・マシン語領域</td></tr>
+</tbody></table></div>
+<h3 id="h-4-1-list">4.1 LIST</h3>
+<ul>
+<li>LISTは16KiBを標準とし、#E00〜#4DFFに置く。</li>
+<li><code>FREE()</code>は16KiBに対応する。</li>
+<li>キーバッファ等の管理領域はLISTの後方へ移設するため、旧機種の管理領域直接参照は互換ではない。</li>
+</ul>
+<h3 id="h-4-2">4.2 エイリアス方式</h3>
+<ul>
+<li>配列実体はCOPYで触れる連続領域#5000〜#77FFに置く。</li>
+<li>#800と#C00は第0系統実体へのエイリアスとする。データの複製・同期は行わない。</li>
+<li>PEEK／POKE／COPYは1バイトごとに仮想アドレス変換するため、エイリアス境界や系統境界を跨いでも正しく動作する。</li>
+<li>文字列表示、<code>LEN()</code>、アドレス指定<code>PLAY</code>なども、可能な範囲で仮想アドレスから1バイトずつ読む。</li>
+</ul>
+<h3 id="h-4-3-copy">4.3 COPYの意味論</h3>
+<p>COPYは現行意味論を維持し、memmove化はしない。</p>
+<ul>
+<li>正の長さ: 前方へ1バイトずつコピーし、重なると値が伝播する。</li>
+<li>負の長さ: 指定した終端から後方へ1バイトずつコピーする。</li>
+<li>右シフトは、例えば<code>COPY #5003,#5002,-3</code>のように終端を指定して負の長さで書く。</li>
+<li>エイリアスと実体は同一データなので、<code>COPY #5001,#800,...</code>のような見た目上別領域のコピーでも、実体が重なれば伝播する。</li>
+<li><code>#800</code>から長くコピーすると、配列の次はA〜Z、VRAM、VAR2へ進む。配列全体の連続転送には実体アドレス<code>#5000</code>からコピーする。</li>
+<li>範囲外アドレスはPEEKが0、POKEが無効になるため暴走はしないが、途中までコピーされた状態にはなる。</li>
+<li>将来高速化する場合も、単純な<code>memcpy</code>へ置き換えず、1バイトごとの順序と伝播を守る必要がある。</li>
+</ul>
+<h2 id="h-5">5. 配列</h2>
+<p>配列は0〜16の17系統とする。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>系統</th><th>要素数</th><th>添字</th><th>実体</th></tr></thead>
+<tbody>
+<tr><td>第0系統</td><td>1024</td><td>0〜1023</td><td>#5000〜#57FF</td></tr>
+<tr><td>第1〜16系統</td><td>各256</td><td>0〜255</td><td>#5800〜#77FF</td></tr>
+<tr><td>合計</td><td>5120</td><td>—</td><td>#5000〜#77FF</td></tr>
+</tbody></table></div>
+<ul>
+<li>記法は<code>[系統,添字]</code>とし、系統と添字はどちらも数字（式）で指定できる。</li>
+<li>系統を省略した<code>[I]</code>は<code>[0,I]</code>と同じで、従来記法と互換を保つ。</li>
+<li>第1〜16系統はIN／OUTのチャンネル番号に対応させられる。</li>
+<li>第0系統の要素アドレスは<code>#5000+N*2</code>、第1〜16系統は<code>#5800+(系統-1)*512+N*2</code>である。PEEKは1バイト単位とする。</li>
+<li>[0]〜[101]は#800エイリアス、A〜Zは#8CC、[102]〜[357]は#C00 VAR2エイリアスに対応する。</li>
+<li>範囲外は既存の<code>Index out of range</code>とする。</li>
+<li><code>LET</code>の連続代入は同じ系統内だけを進み、系統境界を越えると添字エラーになる。</li>
+<li><code>CLV</code>は全17系統とA〜Zを消去する。</li>
+</ul>
+<h2 id="h-6-i-o">6. I/Oの構成</h2>
+<p>出力系と入力系を物理的に分離する独立ピン方式とする。INとANAだけは入力系の中で兼用する。本家11ポートの重なり（IN1＝OUT8等）は解消する。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>機能</th><th>本数</th><th>備考</th></tr></thead>
+<tbody>
+<tr><td>OUT</td><td>16</td><td>PWM兼用。うちOUT9〜16はDAC兼用</td></tr>
+<tr><td>DAC</td><td>8</td><td>OUT9〜16兼用。PIO疑似DAC</td></tr>
+<tr><td>IN</td><td>16</td><td>うち8本ANA兼用（ADC8ch全て）</td></tr>
+<tr><td>ANA</td><td>8</td><td>IN1〜8兼用</td></tr>
+<tr><td>IN17／OUT17</td><td>1</td><td>双方向。GP34（17×2）</td></tr>
+<tr><td>UART</td><td>4</td><td>2系統（コンソール専用＋外部機器用）</td></tr>
+<tr><td>I2C</td><td>2</td><td>1系統</td></tr>
+<tr><td>BTN</td><td>1</td><td>専用。オンボードKEY</td></tr>
+<tr><td>SP</td><td>1</td><td>BEEP／PLAY専用。将来I2S DATA兼用</td></tr>
+<tr><td>LED</td><td>1</td><td>専用。オンボードLED</td></tr>
+<tr><td>WSLED</td><td>1</td><td>WS.LED専用。I2Sとは分離</td></tr>
+<tr><td>合計</td><td>43</td><td>GPIO48本中</td></tr>
+<tr><td>予備</td><td>5</td><td>将来I2S用2本＋将来SPI用3本</td></tr>
+</tbody></table></div>
+<ul>
+<li>ANA17は設けない。ADC8chは全てIN側ANA8に割り当てる。</li>
+<li>一括操作はOUT1〜16／IN1〜16の16ビットとし、17番は含めない。17番は個別指定のみとする。</li>
+<li>一括OUT／INのビット順はBASIC番号順を維持する。</li>
+<li>BTNとINの兼用はしない。双方向の逃げ道は17番として明示する。</li>
+<li>WS.LEDの出力先は本家ではLEDピン固定だが、FreshJamではWSLED専用ピンに分離する。</li>
+</ul>
+<h2 id="h-7">7. ピン配置（ブロック配置）</h2>
+<p>OUTは右列に8本単位の塊（ブロック）で配置し、IN／ANAは左列に配置する。塊の中では内列を先に、外列を後に番号付けする。OUT1〜8がGP6〜13の下側ブロック、OUT9〜16／DAC9〜16がGP14〜21の上側ブロックである。ピンソケットへのラベル表示や8本単位の配線に適した配置である。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>BASIC／機能</th><th>GPIO</th><th>物理列・向き</th></tr></thead>
+<tbody>
+<tr><td>UART0 TX／RX</td><td>GP0／GP1</td><td>右下</td></tr>
+<tr><td>I2C SDA／SCL</td><td>GP2／GP3</td><td>右下</td></tr>
+<tr><td>UART1 TX／RX</td><td>GP4／GP5</td><td>右下</td></tr>
+<tr><td>OUT1〜4</td><td>GP6,8,10,12</td><td>右内列、下側ブロック</td></tr>
+<tr><td>OUT5〜8</td><td>GP7,9,11,13</td><td>右外列、下側ブロック</td></tr>
+<tr><td>OUT9〜12／DAC9〜12</td><td>GP14,16,18,20</td><td>右内列、上側ブロック</td></tr>
+<tr><td>OUT13〜16／DAC13〜16</td><td>GP15,17,19,21</td><td>右外列、上側ブロック</td></tr>
+<tr><td>SP／将来I2S DATA</td><td>GP22</td><td>右内列</td></tr>
+<tr><td>BTN</td><td>GP23</td><td>右外列、オンボードKEY</td></tr>
+<tr><td>WSLED</td><td>GP24</td><td>右内列、専用</td></tr>
+<tr><td>LED</td><td>GP25</td><td>左内列、オンボードLED</td></tr>
+<tr><td>IN9〜12</td><td>GP26,28,30,32</td><td>左外列、上から下</td></tr>
+<tr><td>IN13〜16</td><td>GP27,29,31,33</td><td>左内列、上から下</td></tr>
+<tr><td>IN17／OUT17</td><td>GP34</td><td>左外列</td></tr>
+<tr><td>将来I2S BCK</td><td>GP35</td><td>左内列</td></tr>
+<tr><td>将来I2S LRCK</td><td>GP36</td><td>左外列</td></tr>
+<tr><td>将来SPI予備</td><td>GP37〜39</td><td>左側</td></tr>
+<tr><td>IN1〜4／ANA1〜4</td><td>GP40,42,44,46</td><td>左外列、上から下</td></tr>
+<tr><td>IN5〜8／ANA5〜8</td><td>GP41,43,45,47</td><td>左内列、上から下</td></tr>
+</tbody></table></div>
+<p>付録のピン配置図に、基板上の物理位置を示す。</p>
+<h3 id="h-7-1-pwm">7.1 PWMの独立周期</h3>
+<ul>
+<li>ハードウェアPWMスライスは、(OUT1,OUT5)、(OUT2,OUT6)、(OUT3,OUT7)、(OUT4,OUT8)、(OUT9,OUT13)、(OUT10,OUT14)、(OUT11,OUT15)、(OUT12,OUT16)の8ペアで共有される。</li>
+<li>ペアの両方に異なる周期を指定した場合は、後から設定した側を、そのペア専用に予約したPIOステートマシンへ自動的に逃がす（透過的PIO PWMアロケータ）。BASIC記法は変わらず、ユーザーがスライスやPIOを意識する必要はない。既存チャンネルの波形は変更しない。</li>
+<li>周期が一致する場合は両方ともハードウェアPWMで出力する。パルス幅0または周期と等しい場合は静的出力とし、資源を占有しない。</li>
+<li>17番のGP34はPWMスライス9チャンネルAで、全OUTポートと独立である。</li>
+<li>SP（GP22）はPIOで駆動するため、BEEP／PLAYと<code>PWM 1</code>は競合しない。</li>
+<li>以上により、全17ポートで独立したPWM周期を指定できる。PIOへ逃がしたチャンネルはハードウェア側と位相が揃わない。</li>
+<li>ANA1〜8のADCチャンネルはGP番号から決まるため、ANA順のADCチャンネルは0,2,4,6,1,3,5,7になる。これは実装内部の対応であり、BASIC側の番号はANA1〜8のままである。</li>
+</ul>
+<h3 id="h-7-2-clo">7.2 初期状態とCLO</h3>
+<p>起動時と<code>CLO</code>実行時は、次の初期状態へ戻す。</p>
+<ul>
+<li>OUT1〜16: 出力0（GND固定）</li>
+<li>DAC9〜16: 停止。OUT9〜16は出力0</li>
+<li>IN1〜16: 入力プルアップ</li>
+<li>17番: 入力プルアップ</li>
+<li>LED: 消灯</li>
+<li>SP／WSLED: Low</li>
+</ul>
+<p><code>ANA()</code>実行時は対象ピンをアナログ入力へ切り替え、<code>IN()</code>実行時はデジタル入力プルアップへ戻す。</p>
+<p>電源投入直後のOUTグリッチは未検証である。</p>
+<h2 id="h-8">8. 命令の拡張点</h2>
+<p>既存命令の記法・番号・意味論を維持し、拡張は有効範囲や未使用の記法空間に置く。ここではFreshJamで変わる点だけを示す。</p>
+<h3 id="h-8-1-out-in">8.1 OUT／IN</h3>
+<ul>
+<li><code>OUT</code>はOUT1〜16と17番を対象とする。OUT9〜16はDAC兼用である。</li>
+<li><code>IN()</code>はIN1〜16と17番を対象とする。</li>
+<li>一括操作はOUT1〜16／IN1〜16の16ビットとし、17番は含めない。</li>
+<li>OUT1〜16と17番では本家互換として、<code>OUT ポート,-1</code>で入力フロート、<code>OUT ポート,-2</code>で入力プルアップにできる。</li>
+<li>ただしOUT1〜16は端子解放のみで<code>IN()</code>からは読めず、読み書きできる双方向ピンは17番だけとする。</li>
+<li>同じピンに対するOUT／PWM／DACは後勝ちとする。個別OUT／PWMを実行すると、そのチャンネルのDACは停止する。一括OUTを実行するとDAC9〜16は全て停止する。</li>
+</ul>
+<h3 id="h-8-2-17">8.2 17番ピン</h3>
+<p>17番ピンの状態遷移は本家と同じ仕様とする。</p>
+<ul>
+<li>初期状態: 入力プルアップ</li>
+<li><code>OUT 17,0</code>／<code>OUT 17,1</code>: 出力に切り替えて駆動する</li>
+<li><code>OUT 17,-1</code>: 入力フロート</li>
+<li><code>OUT 17,-2</code>: 入力プルアップ</li>
+<li><code>IN(17)</code>: 端子の実際の状態を読む。出力中でも読める</li>
+<li><code>PWM 17,...</code>: PWM出力する。<code>OUT 17,...</code>で通常出力に戻る</li>
+<li><code>CLO</code>: 初期状態（入力プルアップ）に戻る</li>
+</ul>
+<h3 id="h-8-3-ana">8.3 ANA</h3>
+<ul>
+<li><code>ANA(1)</code>〜<code>ANA(8)</code>のみとし、IN1〜IN8に対応させる。</li>
+<li>戻り値は0〜1023とする。12bit生値取得は追加しない。</li>
+<li>本家の<code>ANA(0)</code>／<code>ANA(9)</code>によるボタン読み取りは廃止する。物理ボタンは<code>BTN()</code>のみで読む。</li>
+<li>ANA0はボタン用外部プルアップに分圧条件が引っ張られ、アナログ入力として素直に使えなかったため、FreshJamでは整理対象とした。</li>
+</ul>
+<h3 id="h-8-4-dac">8.4 DAC</h3>
+<ul>
+<li>記法は<code>DAC ポート,値</code>とする。</li>
+<li>有効ポートは9〜16のみで、物理ピンはGP14〜21のブロック（DAC9〜12=GP14,16,18,20、DAC13〜16=GP15,17,19,21）である。</li>
+<li>値は0〜1023とし、範囲外はクランプする。</li>
+<li>ANA1〜8と対称なDAC8であり、IchigoJam R互換の<code>DAC 9</code>／<code>DAC 10</code>を含む。</li>
+<li>無効ポートはエラーにせず、無効動作とする。</li>
+<li><code>DAC9,512</code>、<code>DAC 9,512</code>、小文字、行番号付き、コロン区切り、式指定に対応する。</li>
+<li>後続が英字の場合（<code>DACX</code>等）はキーワードとみなさないため、変数D／A／Cや<code>DA=...</code>、<code>D+A+C</code>の通常利用を壊さない。</li>
+<li>HELP末尾に<code>DAC9-16</code>を表示する。</li>
+</ul>
+<h4 id="h-dac">DACの実装方式</h4>
+<ul>
+<li>PIOによる1bitシグマデルタ変調（1次誤差拡散）で疑似DACを構成し、8ch同時出力する。</li>
+<li>8ch分を1サンプル8bitに束ね、PIO0のステートマシン1個がGP14〜21へ12MHzで並列出力する。4096サンプルのパターンをエンドレスDMAリングで供給する。ホスト模擬では、平均デューティ誤差は最大0.1248LSB（10bit換算）だった。これはシミュレーション結果であり、実機電圧の実測ではない。10bitは設定分解能であり、実際の出力精度とは区別する。</li>
+<li>定常出力中の波形生成にCPU処理は必要ない。ただしパターン更新時のCPU処理とDMAのバス帯域消費は存在する。</li>
+<li>値更新時はダブルバッファの非アクティブ側へ、対象チャンネルのビットだけをマスク更新して切り替える。デジタルパターンの反映は約1パターン周期（4096サンプル／12MHz、約341µs）以内と見積もる。これはアナログ電圧の整定時間ではない。整定は外部RCフィルタで決まり、推奨4.7kΩ＋0.1µFでは誤差1%まで約2.2ms、0.1%まで約3.2ms（理想的な無負荷RCステップ応答の計算値）である。</li>
+<li>個別OUT／PWMでそのチャンネル、一括OUT・<code>CLO</code>・初期化で全チャンネルのDACを停止する。1chを停止しても残りのDACチャンネルは継続する。</li>
+</ul>
+<h4 id="h-dac">DACの外部回路</h4>
+<p>外部RCローパスフィルタを前提とする。推奨は4.7kΩ＋0.1µFである。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>RC</th><th>カットオフ周波数</th><th>リプル推定</th><th>整定目安</th></tr></thead>
+<tbody>
+<tr><td>1kΩ＋0.1µF</td><td>約1.6kHz</td><td>約2.75mVpp</td><td>約0.7ms</td></tr>
+<tr><td>4.7kΩ＋0.1µF（推奨）</td><td>約339Hz</td><td>約0.58mVpp</td><td>約3.3ms</td></tr>
+<tr><td>10kΩ＋0.1µF</td><td>約159Hz</td><td>約0.27mVpp</td><td>約7ms</td></tr>
+<tr><td>1kΩ＋1µF</td><td>約159Hz</td><td>約0.27mVpp</td><td>約7ms</td></tr>
+</tbody></table></div>
+<p>リプルと整定時間は、ビットレート12MHzと1次RCの離散シミュレーションによる推定であり、実測ではない。出力インピーダンスはほぼ抵抗値そのものになるため、負荷が重い場合はバッファを入れる。電圧は電源3.3V基準で、値512では約1.65Vを想定する。</p>
+<h3 id="h-8-5-pwm">8.5 PWM</h3>
+<ul>
+<li>記法は<code>PWM ポート,パルス幅[,周期]</code>とする。</li>
+<li>IchigoJam Pで無視されていた第3引数を、周期として復活させる。</li>
+<li>パルス幅と周期の単位はどちらも10µsとする。</li>
+<li>周期省略時または0以下は2000、つまり20msとする。</li>
+<li>パルス幅は0〜周期に収める。</li>
+<li>対象はOUT1〜16と17番である。</li>
+</ul>
+<p>例:</p>
+<pre><code>PWM 1,150
+PWM 2,50,100
+PWM 3,5,10</code></pre>
+<ul>
+<li><code>PWM 1,150</code>は1.5ms／20msで、サーボ向けである。</li>
+<li><code>PWM 2,50,100</code>は0.5ms／1ms、つまり1kHzである。</li>
+<li><code>PWM 3,5,10</code>は50µs／100µs、つまり10kHzである。</li>
+</ul>
+<p>ハードウェアPWMで出力する場合は分周器上限のため周期が約111msで飽和する。PIOへ逃がした場合は10µs単位でそのまま生成する。独立周期の仕組みは第7.1節の通りである。</p>
+<h3 id="h-8-6-btn">8.6 BTN</h3>
+<ul>
+<li><code>BTN()</code>は物理ボタン（GP23のオンボードKEY）のみ対応する。</li>
+<li><code>BTN(-1)</code>と<code>BTN(文字コード)</code>は常時0とする。</li>
+<li>Headlessのシリアルコンソールには「キーを離した」イベントがないため、ゲーム系プログラム向けの仮想キー再現は行わない。</li>
+</ul>
+<h3 id="h-8-7-beep-play">8.7 BEEP／PLAY</h3>
+<ul>
+<li>BEEP／PLAYはSPピン（GP22）のPIO矩形波で出力する。<code>PWM 1</code>とは競合しない。SPは将来I2S DATAと端子を共有するため、BEEP／PLAYとI2Sは排他である。</li>
+<li>アドレス指定<code>PLAY</code>のMML長に上限は設けない。仮想アドレスから終端まで1バイトずつ読む。</li>
+<li>16KiBプログラムや配列に長いMMLを置けることを、FreshJamの強みとする。</li>
+<li>AY系PSGは将来候補であり、初期仕様には入れない。</li>
+<li>2026-12-19に実機でBEEPとPLAY（ドレミファソラシド）の発音を確認し、PLAY中もPWM 1のデューティ50%が維持されることを確認した。長いMMLの実機再生は未確認である。</li>
+</ul>
+<h3 id="h-8-8-ver-usr-scr">8.8 VER／USR／SCR</h3>
+<ul>
+<li><code>VER()</code>は互換性のため本家BASIC系の版数を維持する。現行実装では14328である。</li>
+<li><code>VER(1)=17</code>でFreshJam／RP2350Bを識別する。</li>
+<li><code>USR()</code>は#7800〜#7FFFのユーザー作業・マシン語領域に置いたThumbマシン語のみ実行する。他のP系から移植する場合は置き場所を変更する。</li>
+<li><code>SCR()</code>は仮想VRAMを参照する。</li>
+<li><code>RESET</code>はソフトウェアリセットで、インタープリタだけを再起動する。CDC／UART0接続は維持され、タイトル再表示、I/O初期化（OUT0、DAC全停止、PWM全停止、IN／17番入力プルアップ、LED消灯、SP／WSLED Low、UART1初期オフ、BPS初期値、I2C初期化）、PSG／サウンド・TICK・キー状態の初期化を行う。マシン語領域（#7800〜#7FFF）を含む仮想RAM全体とインタープリタの内部状態は電源投入時相当に初期化され、USR()実行で書き換えられた状態も残らない。Flash保存データとUSB列挙状態は維持される。実行中のプログラムから<code>RESET</code>しても安全に再起動する。</li>
+<li><code>SLEEP</code>は簡易実装で、BTN押下待ち後にwatchdogでボード全体を再起動する（この場合はCDCも再列挙する）。ドーマント低消費電力には入らない。</li>
+</ul>
+<h2 id="h-9-i2c">9. シリアルとI2C</h2>
+<h3 id="h-9-1-3">9.1 シリアル3系統</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>系統</th><th>用途</th><th>ピン／接続</th></tr></thead>
+<tbody>
+<tr><td>USB CDC</td><td>PC／スマートフォン用コンソール</td><td>USB</td></tr>
+<tr><td>UART0</td><td>IchigoTTY用コンソール専用</td><td>GP0 TX／GP1 RX</td></tr>
+<tr><td>UART1</td><td>外部機器用</td><td>GP4 TX／GP5 RX</td></tr>
+</tbody></table></div>
+<ul>
+<li>USB CDCとUART0は同時使用できる。出力は両方へミラーし、入力は両方から受け付ける。同時入力で文字が混ざることは許容する。</li>
+<li>コンソール出力は常時「テキスト＋画面制御コード」とし、IJUtilMon／IJMonitor／IchigoTTYで32×24画面を再現できる構成を狙う。</li>
+<li>入力文字はコンソールへエコーバックしない。本家UART mode2互換として、入力は仮想画面へ反映し、表示はモニター側のローカル描画に任せる。</li>
+<li>プレーンなターミナルでは入力文字が見えなくなるため、ターミナル側でローカルエコーを有効にする必要がある。IJMonitor／IJUtilMon／IchigoTTYでは不要である。</li>
+<li><code>UART</code>命令の送信モード<code>+4</code>によるエコーはUART1だけへ送り、コンソールへは出さない。<code>+8</code>時は仮想画面更新も止める。</li>
+<li>入力のCRはLFへ変換し、CRLFのLFは読み捨てる。Ctrl-CはESCと同等に扱う。</li>
+<li>CDC送信時に端末が読まない場合は50msで読み捨て、ハングを防ぐ。</li>
+</ul>
+<h3 id="h-9-2-uart-bps">9.2 UART命令とBPS命令</h3>
+<ul>
+<li><code>UART</code>命令は外部機器用UART1の制御として読み替える。コンソール（CDC／UART0）はUART命令の影響を受けない。</li>
+<li>UART1は初期状態で送受信オフとし、<code>UART</code>命令で有効化する。外部機器を繋いだだけでコンソール出力が流れ込んだり、外部機器からの文字がキー入力になったりしないようにするためである。</li>
+<li><code>BPS</code>命令のUART速度は外部機器用UART1に、I2C速度はI2Cに適用する。</li>
+<li>コンソールUART0とUSB CDCは115200固定とする。プログラムがコンソール速度を変えて操作不能になる事故を防ぐためである。</li>
+</ul>
+<h3 id="h-9-3-i2c">9.3 I2C</h3>
+<ul>
+<li>I2Cは1系統とし、GP2をSDA、GP3をSCLとする。</li>
+<li>実装ではI2C1を使い、既定400kHzとする。<code>BPS</code>命令の第2引数はkbpsとして扱う。</li>
+<li>I2C読み書きは仮想アドレスをPEEK／POKE経由で1バイトずつ転送し、エイリアス境界に対応する。</li>
+<li>実デバイスでの読み書きは未確認である。</li>
+</ul>
+<h2 id="h-10">10. 保存と自動実行</h2>
+<h3 id="h-10-1-save-load">10.1 SAVE／LOAD</h3>
+<ul>
+<li>SAVE／LOADは64本（0〜63）とする。</li>
+<li>外付けQSPIフラッシュへ内部LIST形式で保存する。テキスト形式ではない。</li>
+<li>PCとの受け渡しは、シリアルで<code>LIST</code>を出して貼り戻す従来方式を前提とする。</li>
+<li>スロット配置は固定し、保存領域をあらかじめ大きく確保しておくことで、既存スロットを移動せず後から本数を増やせる設計とする。</li>
+<li>実装ではFlash上位4MiBを予約し、1スロット20KiB（ヘッダ4KiB＋データ16KiB）とする。ヘッダは最後に書き、CRC32で検証する。</li>
+<li><code>FILES 0</code>は0〜63を表示し、EEPROM範囲は出さない。</li>
+<li>SAVE中は割り込み禁止でFlash消去・書込みを行うため、USB CDCが一時的に無応答になる可能性がある。数百ms級というのは推定で、実機未測である。</li>
+<li>2026-12-19に実機でSAVE／LOAD／FILES（スロット63）の動作を確認した。電源再投入後の保持と、16KiB級プログラムの保存は未確認である。</li>
+</ul>
+<h3 id="h-10-2">10.2 自動実行</h3>
+<ul>
+<li>SAVE0の先頭行が<code>@ARUN</code>で始まる場合のみ自動実行する。</li>
+<li>起動後2秒待ち、その間にESCまたはBTNが押されれば自動実行を抑止してプロンプトへ入る。</li>
+<li>自動実行時は起動タイトルと<code>OK</code>の表示を抑止する。</li>
+<li>実機での自動実行と抑止は未確認である。</li>
+</ul>
+<h2 id="h-11">11. 互換性</h2>
+<h3 id="h-11-1-ichigocake">11.1 IchigoCakeとの互換性</h3>
+<p><strong>Cake版プログラムの実行互換は求めない。拡張されたメモリと配列のレイアウト互換があれば足りる。</strong></p>
+<ul>
+<li>守るもの: 仮想メモリマップ（#800 VAR／#900 VRAM／#C00 VAR2／#E00 LIST）、配列[0]〜[357]以上のレイアウト、プログラム4KiB以上の収容。</li>
+<li>自由なもの: LISTを16KiBに伸ばすこと、配列を17系統・5120要素連続＋エイリアスにすること、作業領域の配置。</li>
+<li>旧102要素としても普通に使えること（[0]〜[101]とA〜Zのレイアウト互換）。</li>
+<li>PC.*はスタブすら不要で完全にオミットする。</li>
+<li>公式1K版プログラム互換の位置付けは未確認であり、本書では確定事項として扱わない。</li>
+</ul>
+<h3 id="h-11-2">11.2 トークンと保存形式</h3>
+<ul>
+<li>BASICコアは1.4.3系とし、既存トークン番号を維持する。</li>
+<li>DACは拡張命令として追加し、VERSION15化によるトークンずれを避ける。</li>
+<li>保存LIST形式は既存形式を維持する。</li>
+<li><code>DAC9,512</code>などのDAC記法は拡張命令として解釈し、変数D／A／Cの通常利用を壊さない。</li>
+</ul>
+<h3 id="h-11-3">11.3 モニター環境</h3>
+<ul>
+<li>Headlessの弱点である画面・キーボードは、PCならIJUtilMon／IJMonitor、IchigoJam実機ならIchigoTTY、CardputerZeroならCPZ BASICで埋める想定である。</li>
+<li>FreshJam側はシリアルコンソールの互換性を守り、モニター側が解釈するIchigoJam独自制御コードから外れないことが重要である。</li>
+<li>IJUtilMon／IJMonitor／IchigoTTYで32×24画面を再現できることを、実機版の受け入れ検証項目とする。</li>
+</ul>
+<h2 id="h-12">12. 未実装・将来構想</h2>
+<h3 id="h-12-1-i2s">12.1 I2S</h3>
+<p>I2Sは将来構想であり、現時点では未実装である。</p>
+<ul>
+<li>DATA: GP22（SP兼用、BEEP排他）</li>
+<li>BCK: GP35</li>
+<li>LRCK: GP36</li>
+<li>WSLED: GP24専用のまま維持し、I2Sとは分離する</li>
+</ul>
+<p>I2S使用中はBEEP／PLAYの出力先をI2Sへ切り替え、WS.LEDは同時使用可能とする想定である。</p>
+<h3 id="h-12-2-spi">12.2 SPI</h3>
+<p>SPIは将来構想であり、現時点では未実装である。</p>
+<ul>
+<li>予備ピンはGP37〜39の3本とする。</li>
+<li>CSはOUTや17番等のGPIO借用を想定する。</li>
+<li>PIO SPIを使えばピン配置の自由度を確保できる。</li>
+<li>SDカードやSPI液晶は現時点で想定用途に入っていない。</li>
+</ul>
+<h3 id="h-12-3">12.3 その他</h3>
+<ul>
+<li>AY系PSGは将来候補である。</li>
+<li>RP2040・ESP32への展開は将来構想である。</li>
+<li>IchigoTTYをフルBASIC化してCPZ BASIC／CardputerZeroをモニター環境に加える構想はあるが、実装指示はまだない。</li>
+<li>名称・商標の正式確認は未完了である。</li>
+<li>FreshJamをP 1.6.1系へ寄せるかどうかは未決定である。現行は1.4.3系を維持し、DACだけを既存トークン互換を壊さない方式で追加している。</li>
+<li>I/Oマッピングは別途整理する可能性があり、将来変更があり得る。</li>
+</ul>
+<h2 id="h-13">13. 実機確認状況</h2>
+<p>推定、ホスト試験、実機確認を区別する。未確認事項を確定のように扱わない。</p>
+<h3 id="h-13-1-2026-12-19-uf2-v0-2">13.1 確認済み（2026-12-19実機検証、UF2 v0.2）</h3>
+<p>検証は、OUT→INおよびDAC→ANAのループバック治具、Web Serial経由のコンソール操作、スピーカーと8×8 WS2812マトリックスの目視・聴取確認により行った。</p>
+<ul>
+<li>起動タイトル5行が、USB CDCコンソール、IJMonitorの32×24画面、IchigoTTY接続画面のいずれでも表示されることを確認した。</li>
+<li>デジタルOUT1〜16→IN1〜16の全16chループバックと、17番双方向ポートの出力・読み戻しを確認した。</li>
+<li>PWM全17ポートに異なる周期（周期設定値150〜950、デューティ50%）を同時設定し、ループバック経由で1秒間のエッジ数を測定した。全17ポートで実測値が理論値（200000／周期設定値）とほぼ一致し、透過的PIO PWMアロケータによる全競合ペアの独立周期動作を確認した。</li>
+<li>並列DAC9〜16の全8chについて、ANA1〜8への直結ループバックで平均化測定（ランダム遅延付き）を行い、設定値に対して単調で近接した応答を確認した。ただしRCフィルタなしの直接サンプリングであり、約1割の系統的な低さを含む測定側の影響が切り分けられていないため、アナログ出力精度の定量確認とはしない。個別チャンネルのOUT切り替えで他chのDACが継続すること、一括OUTと<code>CLO</code>でDACが停止することも確認した。</li>
+<li>SPのBEEP／PLAY発音と、PLAY中にPWM 1のデューティが維持されること（競合解消）を確認した。</li>
+<li>17系統配列（[0,1023]、[16,255]等）、#800／#C00エイリアスの双方向、A〜Z、<code>COPY</code>の重なり伝播、<code>CLV</code>の全系統消去を実機で確認した。</li>
+<li>ソフトウェア<code>RESET</code>でCDC接続を維持したままタイトルが再表示され、I/Oとマシン語領域（#7800〜#7FFF）が初期化されることを確認した。</li>
+<li>SAVE／LOAD／FILES（スロット63）の動作を確認した。</li>
+<li>WS.LEDはv0.2でタイミングを修正し、8×8マトリックスの色表示を確認した。16フレームを配列第1〜16系統に事前計算し、<code>COPY</code>＋WS.LEDで表示するアニメーション（160フレーム、344TICK）も確認した。</li>
+<li>IchigoTTY（UART0接続）でタイトル表示、コマンド入力・応答、CLS等の画面制御が動作し、エコーが二重にならないことを確認した。</li>
+<li><code>VER(1)=17</code>、<code>FREE()=16384</code>を実機で確認した。</li>
+<li>Phase 1 PCコンソール試作はクリーンビルドと自動試験21項目を通過した。RP2350B実機版はクリーンビルドに成功し、UF2構造チェック、DACホスト試験、ブロック配置ピンテストを通過した。DAC平均デューティ誤差最大0.1248LSBはホスト模擬の結果であり、実機電圧の実測ではない。</li>
+</ul>
+<h3 id="h-13-2">13.2 未確認</h3>
+<ul>
+<li>起動時・<code>RESET</code>時の出力グリッチ（外部観測による波形確認が必要）。</li>
+<li>DACのRCフィルタ経由の定量測定（実電圧、リプル、直線性）。現時点の表記は「10bit設定可能な疑似DAC」であり、10bit精度とはしない。</li>
+<li>SAVE／LOADの全容量（16KiB級プログラム）と電源断後の保持。</li>
+<li><code>@ARUN</code>自動実行とESC／BTN抑止。</li>
+<li>UART1・I2Cの実デバイス通信。</li>
+<li>DAC・PWM・SP・WS.LEDの複合負荷試験と長時間連続稼働。</li>
+<li>16KiB級プログラムの実機実行。</li>
+<li>実行中プログラムからの<code>RESET</code>、DAC／PWM出力中の<code>RESET</code>。</li>
+<li>PWM設定順序を変えた場合の成立と更新時グリッチ、波形品質の厳密確認。</li>
+<li>BTN押下時の<code>BTN()</code>変化、USR()実行、長いMML再生。</li>
+<li>SAVE中のCDC無応答時間。</li>
+</ul>
+<h2 id="h-14">14. 受け入れ検証項目</h2>
+<p>実機版の受け入れ検証には、次を含める。</p>
+<ul>
+<li>USB CDCとUART0の両方からコンソール操作できること。同時接続時は出力ミラー、入力合流となること。</li>
+<li><code>RESET</code>でCDC接続を維持したままインタープリタが再起動し、タイトルが再表示されること。実行中プログラムからの<code>RESET</code>でも安全に再起動すること。</li>
+<li>IJUtilMon／IJMonitor／IchigoTTYで32×24画面を再現できること。入力エコーが二重表示にならないこと。</li>
+<li>LIST 16KiB、17系統配列、#800／#C00エイリアス、PEEK／POKE／COPYがPhase 1自動試験と同等に動作すること。</li>
+<li>OUT1〜16、IN1〜16、ANA1〜8、DAC9〜16、17番双方向、PWM周期指定、LED、BTN、SP、WSLEDが実端子で動作すること。</li>
+<li>SAVE／LOAD 64本、<code>@ARUN</code>自動実行、ESC／BTN抑止が動作すること。</li>
+<li>UART1は初期オフで、UART命令とBPS命令で外部機器用として使えること。I2Cが動作すること。</li>
+<li>起動直後のOUTグリッチ、全17ポート独立周期PWM、ADC／デジタル入力切り替えを実機で確認すること。</li>
+</ul>
+<h2 id="h-a">付録A. ピン配置図</h2>
+<p>ピン配置図は<code>pinmap.svg</code>を参照する。</p>
+<p><img alt="FreshJam RP2350B ピン配置図" src="pinmap.svg"></p>
+<h2 id="h-b">付録B. 関連プロジェクト</h2>
+<p>IchigoJam派生ファームウェアには、画面表示やキーボード対応を充実させたものなど、さまざまな方向性の実装がある。FreshJamはその中で、画面を持たず多I/Oに特化するHeadless構成を採る。</p>
+<ul>
+<li>GivetakeJam BASIC: プログラム4KiB、配列[0]〜[357]（RP2350版は[0]〜[1125]、LIST #1400）、SD保存、カラー表示に対応する。</li>
+<li>NeoJam BASIC: RP2040-Zero向け。プログラム4KiB、配列[0]〜[357]、NTSC出力、PSGに対応する。</li>
+<li>IJM5Stack: ESP32向け。4K版で配列1024要素、LIST #C00開始の独自メモリマップを採る。</li>
+<li>CPZ BASIC: CardputerZero向け。プログラム8192バイト、LIST #C00開始、配列102要素、I/OはPbHub経由16ポート。内蔵画面・キーボードに対応する。</li>
+</ul>
+<p>各プロジェクトの仕様は2026-12-18時点の公開情報による。</p>
+<h2 id="h-c-basic">付録C. BASICリファレンス</h2>
+<p>FreshJamのBASICは、独自命令をなるべく追加せず、既存のIchigoJam関連書籍の常識的な読み替え範囲でプログラミングできることを開発理念とする（第1.1節）。そのため拡張の中心は、新しい命令の追加ではなく、既存命令の引数・有効範囲の拡張である。例外はDACのみで、これもIchigoJam Rで使われている記法を、トークン表を変えずに拡張命令として実装したものである。</p>
+<p>本付録は、仕様書本文とRP2350B実機版実装（BASICコア1.4.3系、トークン表<code>tokens_v1.4.h</code>）に基づく。実装されていない命令は載せない。書式中の<code>[]</code>は省略可能、<code>式</code>は数値式を表す。数値は符号付き16bit整数（-32768〜32767）で、16進数は<code>#</code>、2進数は`<code> </code> `<code>を前置する。文は</code>:<code>で区切り、行末までコメントにする場合は</code>REM<code>または</code>&#x27;`を使う。</p>
+<h3 id="h-">区分の凡例</h3>
+<p>各表の「区分」列で、FreshJam特化部分が一目で分かるようにする。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>区分</th><th>意味</th></tr></thead>
+<tbody>
+<tr><td>本家互換</td><td>本家IchigoJam BASIC（1.4.3系）と同じ書式・意味論で使える</td></tr>
+<tr><td><strong>FreshJam拡張</strong></td><td><strong>FreshJamで有効範囲・引数・対象を広げたもの、または追加したもの</strong></td></tr>
+<tr><td><strong>FreshJam変更</strong></td><td><strong>書式は本家と同じだが、対象・読み替え・初期状態などがFreshJam仕様に変わるもの</strong></td></tr>
+<tr><td><strong>FreshJam無効/制限</strong></td><td><strong>FreshJamでは無効、常時0、実質何もしないなど、制限があるもの</strong></td></tr>
+</tbody></table></div>
+<h3 id="h-c-1">C.1 制御</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>書式</th><th>説明</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>変数=式</code> / <code>[添字]=式</code> / <code>[系統,添字]=式</code></td><td>代入。変数はA〜Z、配列は第C.3節参照</td><td><strong>FreshJam拡張</strong>（17系統配列）</td></tr>
+<tr><td><code>LET [添字],式[,式...]</code></td><td>配列へ連続代入。同じ系統内だけを進み、系統境界を越えると添字エラー</td><td><strong>FreshJam拡張</strong>（17系統配列）</td></tr>
+<tr><td><code>IF 式 [THEN] 文 [ELSE 文]</code></td><td>条件分岐。式が0以外ならTHEN側、0ならELSE側を実行</td><td>本家互換</td></tr>
+<tr><td><code>FOR 変数=式 TO 式 [STEP 式]</code> 〜 <code>NEXT</code></td><td>繰り返し。配列要素も制御変数にできる</td><td>本家互換</td></tr>
+<tr><td><code>GOTO 行番号式</code> / <code>GOTO @ラベル</code></td><td>指定行へ跳ぶ。<code>@ラベル</code>は行頭ラベルの行番号を表す</td><td>本家互換</td></tr>
+<tr><td><code>GOSUB 行番号式</code>（省略形<code>GSB</code>）</td><td>サブルーチン呼び出し</td><td>本家互換</td></tr>
+<tr><td><code>RETURN</code>（省略形<code>RTN</code>）</td><td>サブルーチンから戻る</td><td>本家互換</td></tr>
+<tr><td><code>@ラベル</code></td><td>行頭に置くラベル定義。SAVE0先頭行の<code>@ARUN</code>は自動実行指定（第C.7節）</td><td><strong>FreshJam拡張</strong>（<code>@ARUN</code>＋BTN抑止）</td></tr>
+<tr><td><code>END</code></td><td>プログラム実行を終了する</td><td>本家互換</td></tr>
+<tr><td><code>STOP</code></td><td>トークンはあるが実行処理がなく、Syntax errorになる。停止はESC／Ctrl-Cで行う</td><td><strong>FreshJam無効/制限</strong></td></tr>
+<tr><td><code>CONT</code></td><td>ESC等で止めたプログラムを再開する</td><td>本家互換</td></tr>
+<tr><td><code>WAIT 式[,式]</code></td><td>式フレーム（60分の1秒単位）待つ。負値は仮想走査線単位。第2引数0は非アクティブ側の簡易ウェイト</td><td>本家互換</td></tr>
+<tr><td><code>REM ...</code> / <code>&#x27;...</code></td><td>コメント。行末まで実行しない</td><td>本家互換</td></tr>
+<tr><td><code>LINE()</code></td><td>実行中（または停止した）行番号を返す</td><td>本家互換</td></tr>
+</tbody></table></div>
+<h3 id="h-c-2">C.2 入出力・画面</h3>
+<p>画面は仮想VRAM（32×24）のみで、ビデオ出力はない。表示内容はコンソール（USB CDC／UART0）へテキスト＋画面制御コードで送られ、IJUtilMon／IJMonitor／IchigoTTYで32×24画面を再現できる。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>書式</th><th>説明</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>PRINT 式／&quot;文字列&quot;[,式...][;]</code>（省略形<code>?</code>）</td><td>表示。<code>,</code>は空白区切り、末尾<code>;</code>は改行抑制。文字列関数は第C.9節</td><td>本家互換</td></tr>
+<tr><td><code>INPUT [&quot;文字列&quot;,]変数</code></td><td><code>?</code>または指定文字列を表示し、1行入力して数値を代入。入力はエコーバックしない</td><td><strong>FreshJam変更</strong>（コンソール入力、エコーなし）</td></tr>
+<tr><td><code>INKEY()</code></td><td>入力待ちせずキーコードを返す。入力なしは0</td><td>本家互換</td></tr>
+<tr><td><code>LOCATE x[,y[,カーソル]]</code>（省略形<code>LC</code>）</td><td>カーソル位置を設定。引数1つは通し位置。仮想画面とコンソール制御コードに反映</td><td>本家互換</td></tr>
+<tr><td><code>CLS</code></td><td>仮想画面を消去しカーソルを左上へ</td><td>本家互換</td></tr>
+<tr><td><code>SCROLL 方向</code></td><td>画面スクロール。0／30=上、1／29=右、2／31=下、3／28=左</td><td>本家互換</td></tr>
+<tr><td><code>DRAW x,y[,値]</code> / <code>DRAW x1,y1,x2,y2[,値]</code></td><td>64×48ドット座標で点／直線を描く。値は0=消す、1=描く（既定）、2=反転</td><td>本家互換</td></tr>
+<tr><td><code>POINT(x,y)</code></td><td>64×48ドット座標の点の状態（0／1）を返す</td><td>本家互換</td></tr>
+<tr><td><code>SCR()</code> / <code>SCR(x,y)</code> / <code>VPEEK(x,y)</code></td><td>仮想VRAMの文字コードを返す。引数なしはカーソル位置</td><td>本家互換</td></tr>
+<tr><td><code>POS([n])</code></td><td>カーソル位置。n=1:x、2:y、3:画面幅32、4:画面高24、省略時はx+y×32</td><td>本家互換</td></tr>
+<tr><td><code>LEFT</code> / <code>RIGHT</code> / <code>UP</code> / <code>DOWN</code> / <code>SPACE</code></td><td>カーソルキー等の文字コード定数（28／29／30／31／32）</td><td>本家互換</td></tr>
+<tr><td><code>CLK</code></td><td>キーバッファを消去する</td><td>本家互換</td></tr>
+<tr><td><code>CLP</code></td><td>PCG（#700〜#7FF）を初期パターンへ戻す</td><td>本家互換</td></tr>
+<tr><td><code>VIDEO 式[,式]</code></td><td>本家ではビデオモード切替。FreshJamはHeadlessで映像出力がなく、画面は32×24固定のため実質何もしない</td><td><strong>FreshJam無効/制限</strong></td></tr>
+<tr><td><code>SWITCH [式[,式]]</code></td><td>本家ではLCD切替。FreshJamでは何もしない</td><td><strong>FreshJam無効/制限</strong></td></tr>
+<tr><td><code>OK [式]</code></td><td><code>OK 2</code>でプロンプトの<code>OK</code>とエラー表示を抑止、それ以外で解除</td><td>本家互換</td></tr>
+</tbody></table></div>
+<h3 id="h-c-3">C.3 メモリ・配列</h3>
+<p>メモリマップは第4章、配列は第5章を参照。配列は17系統・合計5120要素で、<code>[I]</code>は<code>[0,I]</code>の省略形である。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>書式</th><th>説明</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>[添字]</code></td><td>第0系統の配列要素（添字0〜1023）。[0]〜[101]は#800、[102]〜[357]は#C00エイリアスに対応</td><td><strong>FreshJam拡張</strong>（1024要素）</td></tr>
+<tr><td><code>[系統,添字]</code></td><td>系統0〜16の配列要素。第0系統は添字0〜1023、第1〜16系統は各添字0〜255。系統・添字とも式で指定可</td><td><strong>FreshJam拡張</strong>（17系統配列）</td></tr>
+<tr><td><code>PEEK(アドレス)</code> / <code>ASC(アドレス)</code></td><td>仮想アドレスの1バイトを読む。範囲外は0。#800／#C00エイリアスと実体#5000〜は同一データ</td><td><strong>FreshJam拡張</strong>（エイリアス・16KiB LIST・配列実体）</td></tr>
+<tr><td><code>POKE アドレス,値[,値...]</code></td><td>仮想アドレスへ1バイトずつ書く。複数値はアドレスを進めて連続書込み。範囲外は無効</td><td><strong>FreshJam拡張</strong>（同上）</td></tr>
+<tr><td><code>COPY 転送先,転送元,長さ</code></td><td>1バイトずつコピー。正の長さは前方、負の長さは指定終端から後方へ。重なると値が伝播する現行意味論（第4.3節）</td><td>本家互換（意味論は本家通り）</td></tr>
+<tr><td><code>CLV</code> / <code>CLEAR</code></td><td>変数A〜Zと全17系統配列を0に消去する</td><td><strong>FreshJam拡張</strong>（全系統消去）</td></tr>
+<tr><td><code>FREE()</code></td><td>LISTの空きバイト数を返す。初期値は16384（LIST 16KiB）</td><td><strong>FreshJam拡張</strong>（LIST 16KiB）</td></tr>
+<tr><td><code>USR(アドレス[,引数])</code></td><td>#7800〜#7FFFのユーザー作業領域に置いたThumbマシン語を実行し、戻り値を返す。それ以外のアドレスは0</td><td><strong>FreshJam変更</strong>（実行可能領域を#7800〜#7FFFに限定）</td></tr>
+<tr><td><code>HELP</code></td><td>メモリマップを表示する。<code>#000 CHAR</code>／<code>#700 PCG</code>／<code>#800 VAR</code>／<code>#900 VRAM</code>／<code>#C00 VAR2</code>／<code>#E00 LIST</code>／<code>#5000 ARRAY</code>／<code>DAC9-16</code></td><td><strong>FreshJam変更</strong>（VAR2・ARRAY・DAC9-16表示）</td></tr>
+</tbody></table></div>
+<h3 id="h-c-4-i-o">C.4 I/O</h3>
+<p>ピン配置は第7章、初期状態は第7.2節を参照。OUT／INは独立ピン方式で、17番だけが双方向である。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>書式</th><th>説明</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>OUT ポート,値</code></td><td>OUT1〜16と17番へ出力。値0／1で駆動、-1で入力フロート、-2で入力プルアップ。OUT9〜16ではDACを停止する</td><td><strong>FreshJam拡張</strong>（OUT1〜16＋17）</td></tr>
+<tr><td><code>OUT 値</code></td><td>OUT1〜16へ一括出力（16ビット、ビット0=OUT1）。17番は含まず、DAC9〜16は全て停止する</td><td><strong>FreshJam拡張</strong>（一括16ビット）</td></tr>
+<tr><td><code>IN(ポート)</code></td><td>IN1〜16と17番の入力状態（0／1）を返す。17番は出力中でも端子の実際の状態を読む</td><td><strong>FreshJam拡張</strong>（IN1〜16＋17）</td></tr>
+<tr><td><code>IN()</code></td><td>IN1〜16を一括入力し16ビットで返す（ビット0=IN1）。17番は含まない</td><td><strong>FreshJam拡張</strong>（一括16ビット）</td></tr>
+<tr><td><code>ANA(ポート)</code></td><td>ANA1〜8（IN1〜8兼用）のアナログ入力を0〜1023で返す。<code>ANA(0)</code>／<code>ANA(9)</code>のボタン読み取りは廃止し、範囲外は0</td><td><strong>FreshJam変更</strong>（ANA1〜8のみ、ANA0/9廃止）</td></tr>
+<tr><td><code>DAC ポート,値</code></td><td>DAC9〜16へアナログ出力。値は0〜1023にクランプ、外部RCフィルタ必須。無効ポートは無効動作。<code>DAC9,512</code>形式も可</td><td><strong>FreshJam拡張</strong>（追加命令、PIO疑似DAC 8ch）</td></tr>
+<tr><td><code>PWM ポート,パルス幅[,周期]</code></td><td>OUT1〜16と17番へPWM出力。単位は10µs、周期省略時・0以下は2000（20ms）。周期共有ペア等の制約は第7.1節</td><td><strong>FreshJam拡張</strong>（第3引数周期の復活）</td></tr>
+<tr><td><code>LED 値</code></td><td>オンボードLED（GP25）を点灯（0以外）／消灯（0）する</td><td>本家互換</td></tr>
+<tr><td><code>BTN()</code></td><td>物理ボタン（GP23のオンボードKEY）。押下中1、それ以外0</td><td><strong>FreshJam変更</strong>（物理ボタンのみ）</td></tr>
+<tr><td><code>BTN(-1)</code> / <code>BTN(文字コード)</code></td><td>キーボード押下状態の読み取りは再現せず、常時0</td><td><strong>FreshJam無効/制限</strong></td></tr>
+<tr><td><code>CLO</code></td><td>I/Oを初期状態へ戻す。OUT1〜16は出力0、DAC停止、IN1〜16と17番は入力プルアップ、LED消灯、音停止</td><td><strong>FreshJam変更</strong>（独立I/Oの初期状態）</td></tr>
+<tr><td><code>WS.LED 個数[,繰り返し]</code></td><td>WS2812へ出力。データは配列[0]以降を1要素1バイト、GRB順に3要素／個で送る。出力先はWSLED専用ピン（GP24）</td><td><strong>FreshJam変更</strong>（専用ピンへ分離）</td></tr>
+</tbody></table></div>
+<h3 id="h-c-5">C.5 通信</h3>
+<p>シリアル3系統とI2Cの構成は第9章を参照。コンソール（USB CDC／UART0）は115200固定で、<code>UART</code>／<code>BPS</code>命令の影響を受けない。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>書式</th><th>説明</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>UART 送信モード[,受信モード]</code></td><td>外部機器用UART1の送受信モードを設定する。初期状態は送受信オフ。送信モードは下位2ビットで0=オフ、1=テキスト、2=テキスト＋画面制御コード、3=テキスト（CRLF）、+4で受信エコー（UART1のみ）、+8で仮想画面更新停止。受信モードは+1で受信有効、+2でESCによる停止を無効化</td><td><strong>FreshJam変更</strong>（UART1への読み替え、初期オフ）</td></tr>
+<tr><td><code>BPS UART速度[,I2C速度]</code></td><td>UART速度は外部機器用UART1へ、I2C速度はI2C（kbps、0は既定400kHz）へ適用。UART速度0は115200、-1は57600、-2は38400、-100以下は絶対値×100。コンソールは115200固定</td><td><strong>FreshJam変更</strong>（UART1／I2C対象、コンソール固定）</td></tr>
+<tr><td><code>I2CW(アドレス,送信アドレス,送信長[,送信アドレス2,送信長2])</code></td><td>I2Cへ書込む。バッファは仮想アドレスで、エイリアス境界に対応。成功0、失敗1。省略形<code>I2CW(アドレス,値)</code>等も可</td><td>本家互換</td></tr>
+<tr><td><code>I2CR(アドレス,送信アドレス,送信長,受信アドレス,受信長)</code></td><td>I2Cへ書込んでから読み取る。省略形<code>I2CR(アドレス,受信アドレス,受信長)</code>等も可。成功0、失敗1</td><td>本家互換</td></tr>
+<tr><td><code>IOT.IN()</code></td><td>EXT_IOT無効のため使えない。式に書くとSyntax errorになる</td><td><strong>FreshJam無効/制限</strong></td></tr>
+<tr><td><code>IOT.OUT ...</code></td><td>EXT_IOT無効のため使えない。書くとSyntax errorになる</td><td><strong>FreshJam無効/制限</strong></td></tr>
+</tbody></table></div>
+<h3 id="h-c-6">C.6 サウンド</h3>
+<p>出力はSPピン（GP22）のPWM矩形波である。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>書式</th><th>説明</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>BEEP [音程[,長さ]]</code></td><td>音程（既定10）と長さ（既定3）でビープ音を出す。音程0で停止</td><td>本家互換</td></tr>
+<tr><td><code>PLAY [&quot;MML&quot;]</code></td><td>MML文字列を演奏する。引数なしで停止</td><td>本家互換</td></tr>
+<tr><td><code>PLAY アドレス</code></td><td>仮想アドレスのMMLを終端（0または<code>&quot;</code>）まで演奏する。長さ上限なし、$リピート対応</td><td><strong>FreshJam拡張</strong>（MML長上限なし）</td></tr>
+<tr><td><code>TEMPO 値</code></td><td>PLAYのテンポを設定する</td><td>本家互換</td></tr>
+<tr><td><code>SOUND()</code></td><td>発音中なら0以外、停止中は0を返す</td><td>本家互換</td></tr>
+</tbody></table></div>
+<h3 id="h-c-7">C.7 ファイル・システム</h3>
+<p>保存は内蔵QSPIフラッシュへ内部LIST形式で行う（第10章）。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>書式</th><th>説明</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>SAVE [番号]</code></td><td>プログラムを保存する。番号0〜63、省略時は直前のファイル番号（<code>FILE()</code>）</td><td><strong>FreshJam拡張</strong>（64本）</td></tr>
+<tr><td><code>LOAD [番号]</code></td><td>プログラムを読み込む。番号0〜63、省略時は直前のファイル番号</td><td><strong>FreshJam拡張</strong>（64本）</td></tr>
+<tr><td><code>LRUN [番号[,行番号]]</code></td><td>プログラムを読み込んで実行する。行番号指定で途中から実行</td><td><strong>FreshJam拡張</strong>（64本）</td></tr>
+<tr><td><code>FILES [終了番号]</code> / <code>FILES 開始番号,終了番号</code></td><td>保存プログラム一覧を表示する。引数なし・<code>FILES 0</code>は0〜63を表示し、EEPROM範囲は出さない</td><td><strong>FreshJam変更</strong>（64本、EEPROM範囲なし）</td></tr>
+<tr><td><code>FILE()</code></td><td>直前にSAVE／LOADしたファイル番号を返す</td><td>本家互換</td></tr>
+<tr><td><code>@ARUN</code>（SAVE0先頭行）</td><td>起動時に自動実行する。起動後2秒以内にESCまたはBTNを押すと抑止してプロンプトへ入る。自動実行時はタイトル表示を抑止</td><td><strong>FreshJam拡張</strong>（BTN抑止追加）</td></tr>
+<tr><td><code>NEW</code></td><td>プログラムを消去する</td><td>本家互換</td></tr>
+<tr><td><code>LIST [開始行[,終了行]]</code></td><td>プログラムを表示する。LIST容量は16KiB</td><td><strong>FreshJam拡張</strong>（LIST 16KiB）</td></tr>
+<tr><td><code>RUN</code></td><td>プログラムを先頭から実行する</td><td>本家互換</td></tr>
+<tr><td><code>RENUM [開始[,増分]]</code></td><td>行番号を付け替える。既定は10から10刻み。GOTO／GOSUBの行番号も付け替えるが、式で書かれた行番号は完全には付け替えられない</td><td>本家互換</td></tr>
+<tr><td><code>VER()</code> / <code>VER(0)</code></td><td>BASIC版数を返す。現行は14328</td><td>本家互換</td></tr>
+<tr><td><code>VER(1)</code></td><td>プラットフォーム番号。FreshJam／RP2350Bは17</td><td><strong>FreshJam変更</strong>（VER(1)=17）</td></tr>
+<tr><td><code>VER(2)</code></td><td>キーボード種別。FreshJamでは0</td><td><strong>FreshJam無効/制限</strong>（物理キーボードなし）</td></tr>
+<tr><td><code>VER(3)</code></td><td>言語番号を返す</td><td>本家互換</td></tr>
+<tr><td><code>VER(4)</code></td><td>PSGのtick（60）を返す</td><td>本家互換</td></tr>
+<tr><td><code>TICK([n])</code></td><td>経過フレーム数（60Hz）を返す。n指定時は仮想走査線カウンタ。<code>CLT</code>で0に戻る</td><td>本家互換</td></tr>
+<tr><td><code>CLT</code></td><td>TICKカウンタを0に戻す</td><td>本家互換</td></tr>
+<tr><td><code>SLEEP</code></td><td>簡易実装。BTN押下待ちの後、watchdogでボード全体を再起動する（CDCも再列挙、@ARUNがあれば自動実行）。ドーマント低消費電力には入らない</td><td><strong>FreshJam変更</strong>（簡易実装）</td></tr>
+<tr><td><code>RESET</code></td><td>ソフトウェアリセット。CDC／UART0接続を維持したままインタープリタだけ再起動し、タイトル再表示、I/O初期化、マシン語領域を含む仮想RAM全体の初期化を行う。Flash保存データは維持。<code>@ARUN</code>があれば2秒待ち後に自動実行（ESC／BTNで抑止）</td><td><strong>FreshJam変更</strong>（ソフトウェアリセット）</td></tr>
+</tbody></table></div>
+<h3 id="h-c-8">C.8 演算・関数</h3>
+<p>数値は符号付き16bit整数で、演算結果も16bitに収まる範囲で扱う。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>書式</th><th>説明</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>+</code> <code>-</code> <code>*</code> <code>/</code> <code>%</code>（<code>MOD</code>）</td><td>四則演算と剰余。0除算はエラー</td><td>本家互換</td></tr>
+<tr><td><code>&amp;</code>（AND） `\</td><td><code>（OR） </code>^<code>（XOR） </code>~`（NOT）</td><td>ビット演算。<code>AND</code>／<code>OR</code>／<code>NOT</code>の語形式も可</td><td>本家互換</td></tr>
+<tr><td><code>&lt;&lt;</code> <code>&gt;&gt;</code></td><td>ビットシフト。右シフトは論理シフト、負のシフト量は逆方向</td><td>本家互換</td></tr>
+<tr><td><code>=</code>（<code>==</code>） <code>!=</code>（<code>&lt;&gt;</code>、<code>&gt;&lt;</code>） <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td><td>比較。真は1、偽は0</td><td>本家互換</td></tr>
+<tr><td><code>&amp;&amp;</code> `\</td><td>\</td><td><code> </code>!`</td><td>論理演算。真は1、偽は0</td><td>本家互換</td></tr>
+<tr><td><code>-式</code></td><td>符号反転</td><td>本家互換</td></tr>
+<tr><td><code>ABS(式)</code></td><td>絶対値を返す</td><td>本家互換</td></tr>
+<tr><td><code>RND(式)</code></td><td>0以上、式未満の乱数を返す。式が0以下なら0</td><td>本家互換</td></tr>
+<tr><td><code>SRND 式</code></td><td>乱数の種を設定する</td><td>本家互換</td></tr>
+<tr><td><code>SIN(角度)</code> / <code>COS(角度)</code></td><td>度単位の三角関数を256倍の整数で返す（SIN(90)=256）</td><td>本家互換</td></tr>
+</tbody></table></div>
+<h3 id="h-c-9">C.9 文字列</h3>
+<p>文字列関数は<code>PRINT</code>（<code>?</code>）の中で使う。文字列リテラルを式として書くと、その仮想アドレスを返す。</p>
+<div class="tablewrap"><table>
+<thead><tr><th>書式</th><th>説明</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>&quot;文字列&quot;</code></td><td>文字列リテラル。式中では仮想アドレスを表す</td><td>本家互換</td></tr>
+<tr><td><code>CHR$(式[,式...])</code></td><td>文字コードを文字として表示する</td><td>本家互換</td></tr>
+<tr><td><code>STR$(アドレス[,長さ])</code></td><td>仮想アドレスの文字列を表示する。長さ省略時は終端（0または<code>&quot;</code>）まで</td><td>本家互換</td></tr>
+<tr><td><code>DEC$(式[,桁数])</code></td><td>10進表示。桁数指定時は右詰めで、桁あふれ時は下位桁のみ表示</td><td>本家互換</td></tr>
+<tr><td><code>HEX$(式[,桁数])</code></td><td>16進表示。桁数省略時は必要な桁数だけ表示</td><td>本家互換</td></tr>
+<tr><td><code>BIN$(式[,桁数])</code></td><td>2進表示。桁数省略時は必要な桁数だけ表示</td><td>本家互換</td></tr>
+<tr><td><code>LEN(アドレス)</code></td><td>仮想アドレスの文字列長を返す。終端は0または<code>&quot;</code></td><td>本家互換</td></tr>
+</tbody></table></div>
+<h3 id="h-c-10">C.10 使えない命令</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>命令</th><th>理由</th><th>区分</th></tr></thead>
+<tbody>
+<tr><td><code>KBD</code></td><td>1.5系（VERSION15）のトークンで、1.4.3系のFreshJamにはない。物理キーボードもない</td><td><strong>FreshJam無効/制限</strong></td></tr>
+<tr><td><code>PC.*</code>（PanCake相当）</td><td>IchigoCake専用コマンドのため完全にオミット。外部UARTに実物のPanCakeを繋ぐ経路は残る</td><td><strong>FreshJam無効/制限</strong></td></tr>
+<tr><td><code>IOT.IN()</code> / <code>IOT.OUT</code></td><td>トークンはあるがEXT_IOT無効のため使えない（第C.5節）</td><td><strong>FreshJam無効/制限</strong></td></tr>
+<tr><td><code>STOP</code></td><td>トークンはあるが実行処理がない（第C.1節）</td><td><strong>FreshJam無効/制限</strong></td></tr>
+</tbody></table></div>
+<p>DACは1.5系トークン表では<code>KBD</code>と並ぶ命令だが、FreshJamではトークン番号と保存LIST形式を維持するため、拡張命令として実装している（第8.4節、第11.2節）。</p>
+</main>
+<footer>
+<p>FreshJamは、IchigoJam（jig.jpの登録商標）の公式製品ではありません。本家IchigoJam（IchigoJam/ichigojam-firm、MIT License）のフォークとして開発しています。</p>
+<p><a href="https://github.com/tanatata-rgb/FreshJam">https://github.com/tanatata-rgb/FreshJam</a></p>
+</footer>
+</body>
+</html>
