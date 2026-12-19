@@ -64,6 +64,91 @@ CDC 化は「既存コンソール入出力を USB CDC へも振る」最小実�
 - 入力: CDC 受信をキー入力として処理します。ESC は実行停止として
   扱い、UART 入力と同じ経路に合流させます。
 
+## P+CDCのみ適用したIchigoJam Pのビルド手順
+
+本リポジトリの `IchigoJam_P/` は、本家IchigoJam PにP+CDCのみを
+適用したソースです。以下のコマンドでそのままビルドできます
+（Linux環境で確認。ビルド済みバイナリの配布は行いません）。
+
+### 前提ツール
+
+- CMake（確認環境: 3.28.3）
+- Arm GCC（`arm-none-eabi-gcc`、確認環境: 14.3.0）。
+  PATHに通すか、`PICO_TOOLCHAIN_PATH` でツールチェーンの
+  ディレクトリを指定してください。
+- git
+
+UF2の生成はpico-sdk同梱のelf2uf2で行われるため、この構成では
+picotoolは不要です。依存ライブラリの取得にネットワークが必要です。
+
+### 依存ライブラリの取得とビルド
+
+IchigoJam Pは固定コミットのpico-sdk / pico-extras / PicoDVIを
+前提としています（別のコミットでは正しく動作しない場合があります）。
+`IchigoJam_P/` 直下に配置してください。
+
+```sh
+git clone https://github.com/tanatata-rgb/FreshJam.git
+cd FreshJam/IchigoJam_P
+
+# IchigoJam_BASIC本体（リポジトリ直下のものをコピー）
+cp -r ../IchigoJam_BASIC .
+
+# pico-sdk（NaturalStyle版、固定コミット）
+git clone https://github.com/NaturalStyle/pico-sdk.git
+git -C pico-sdk checkout 196662b
+git -C pico-sdk submodule update --init lib/tinyusb lib/cyw43-driver
+
+# pico-extras（固定コミット）
+git clone https://github.com/raspberrypi/pico-extras.git
+git -C pico-extras checkout 09c64d5
+
+# PicoDVI（固定コミット）
+git clone https://github.com/mlorenzati/PicoDVI.git
+git -C PicoDVI checkout 579eecc
+
+export PICO_SDK_PATH=$PWD/pico-sdk
+export PICO_EXTRAS_PATH=$PWD/pico-extras
+
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+```
+
+生成物は `build/IchigoJam_P.uf2` です（確認環境では225,792B）。
+動作がおかしい場合は `build/` を消して作り直してください
+（特に映像出力が正常に行われなくなることがあります）。
+
+切り分け用に、BTN判定によらずCDCモードを強制する場合は
+configure時に `-DPCDC_FORCE_CDC=ON` を付けます。
+
+```sh
+cmake -S . -B build-force -DCMAKE_BUILD_TYPE=Release -DPCDC_FORCE_CDC=ON
+cmake --build build-force -j
+```
+
+### 書き込みと起動
+
+1. BOOTSELボタンを押しながらPicoをPCに接続し、
+   マスストレージとして現れたドライブへ `IchigoJam_P.uf2` を
+   コピーします。
+2. 起動方法はBTN操作で決まります。
+   - BTNを押さずに電源投入: 従来どおりUSBキーボード＋DVI
+   - BTN短押し（1秒以下）で電源投入: ファイル0を自動起動
+   - BTNを1秒を超えて長押し（LEDが点滅）してから離す:
+     USB CDCコンソールモード。PCのシリアルターミナル
+     （115200bps）でタイトルとプロンプトが表示され、
+     コマンド入力・プログラム転送ができます。
+     自動起動は無効です。
+
+### ツールチェーン差異の注意
+
+古いpico-sdkと新しいGCCの組み合わせでは、newlibの
+retarget-lock未定義でリンクエラーになるため、
+`src/usb_descriptors.c` にスタブを追加しています。
+公式のビルド環境（当時のGCC）では不要な可能性がありますが、
+あっても害はありません。リンクエラーが出る場合はまずこの
+スタブが含まれているか確認してください。
+
 ## ハマりどころ
 
 実際に踏んだ落とし穴を挙げます。
