@@ -132,7 +132,12 @@ python3 tests/run_dac_tests.py # DACシグマデルタ／パース模擬
 
 2026-12-19に、build/を除いたソース一式からクリーンビルドし、生成UF2が実機確認済みv0.2とmd5一致することを確認しました（再現性確認）。
 
-## P+CDC（IchigoJam P USBホスト/デバイス切替・試作）
+## P+CDC (IchigoJam P USB host/device switch)
+
+FreshJamではRP2350のUSB CDCを使っていて、外付け部品なしに
+PCのシリアルモニタから操作・プログラム転送ができ、とても便利でした。
+この便利さを本家IchigoJam Pや他の派生プロジェクトにも
+取り込んでいただきたく、ソースファイルのみですが、ここで紹介します。
 
 本家IchigoJam PのUSBポートはキーボード用ホストですが、起動時の
 BTN長押し（1秒超、LED点滅）でUSBデバイス（CDCシリアルコンソール）
