@@ -57,7 +57,14 @@ INLINE void IJB_uart(int16 txd, int16 rxd) {
     _g.uartmode_rxd = rxd;
 }
 
+extern bool usb_cdc_mode; // init.h: true when BTN was held at power-on
 static inline void uart_putc(char c) {
+    if (usb_cdc_mode && tud_cdc_connected()) {
+        tud_cdc_write_char(c);
+        if (c == '\n') {
+            tud_cdc_write_flush();
+        }
+    }
     if ((_g.uartmode_txd & 3) == 3) { // 1.3b2
         if (c == '\n') {
             uart_putc('\r');

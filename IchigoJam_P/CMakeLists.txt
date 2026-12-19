@@ -20,6 +20,7 @@ add_subdirectory(PicoDVI/software/libsprite)
 
 add_executable(IchigoJam_P
 	src/main.c
+	src/usb_descriptors.c
 )
 
 pico_set_linker_script(IchigoJam_P ${CMAKE_CURRENT_LIST_DIR}/memmap_ichigojam_p.ld)
@@ -31,17 +32,24 @@ target_include_directories(IchigoJam_P PUBLIC
 )
 
 # PicoDVI/software/apps/mandelbrot/CMakeLists.txt から引用
+option(PCDC_FORCE_CDC "Force USB CDC device mode regardless of BTN strap (debug)" OFF)
+
 target_compile_definitions(IchigoJam_P PRIVATE
 	DVI_DEFAULT_SERIAL_CONFIG=${DVI_DEFAULT_SERIAL_CONFIG}
 )
+if(PCDC_FORCE_CDC)
+	target_compile_definitions(IchigoJam_P PRIVATE PCDC_FORCE_CDC=1)
+endif()
 
 target_link_libraries(IchigoJam_P PUBLIC
 	pico_stdlib
+	pico_unique_id
 	pico_multicore
 	pico_util
 	libdvi
 	libsprite
 	tinyusb_host
+	tinyusb_device
 	tinyusb_board
 	hardware_flash
 	hardware_watchdog

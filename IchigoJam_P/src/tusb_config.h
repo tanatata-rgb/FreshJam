@@ -67,8 +67,27 @@
 #define CFG_TUSB_DEBUG        0
 #endif
 
+// Root hub port 0 is used as a device in CDC console mode.
+// Without this, tusb_init() skips device initialization entirely
+// (TUD_OPT_RHPORT stays undefined). Host mode calls tuh_init(0)
+// directly at boot, so it does not need OPT_MODE_HOST here.
+#define CFG_TUSB_RHPORT0_MODE (OPT_MODE_DEVICE)
+
 // Enable Host stack
 #define CFG_TUH_ENABLED       1
+
+// Enable Device stack (CDC console mode, selected by BTN at power-on)
+// Host and device are compiled in together; only one is initialized at boot.
+#define CFG_TUD_ENABLED       1
+#define CFG_TUD_ENDPOINT0_SIZE 64
+#define CFG_TUD_CDC           1
+#define CFG_TUD_MSC           0
+#define CFG_TUD_HID           0
+#define CFG_TUD_MIDI          0
+#define CFG_TUD_VENDOR        0
+#define CFG_TUD_CDC_RX_BUFSIZE 256
+#define CFG_TUD_CDC_TX_BUFSIZE 256
+#define CFG_TUD_CDC_EP_BUFSIZE 64
 
 // Default is max speed that hardware controller could support with on-chip PHY
 #define CFG_TUH_MAX_SPEED     BOARD_TUH_MAX_SPEED

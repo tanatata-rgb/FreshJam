@@ -25,6 +25,15 @@
 //pico
 static uint16_t framebuf[FRAME_MAX_WIDTH * FRAME_MAX_HEIGHT];
 
+// USB mode: false = host (keyboard, default), true = device CDC console.
+// Selected once at power-on by BTN press duration; never switched at runtime.
+//   BTN not pressed      : host mode, normal boot (@ARUN as before)
+//   BTN short press (<=1s): host mode, FILE0 auto-run (original behaviour)
+//   BTN long press (>1s) : CDC mode, LED blinks while held, no auto-run
+bool usb_cdc_mode = false;
+static bool btn_boot_short_press = false;
+static bool cdc_was_connected = false;
+
 void core1_main() {
     dvi_register_irqs_this_core(&dvi0, DMA_IRQ_0);
     dvi_start(&dvi0);
@@ -144,8 +153,32 @@ bool timer(repeating_timer_t* rt) {
     }
     //中でsleep_ms()が呼ばれたときに止まるので、本来タイマーの中でtuh_task()を呼び出してはいけないが、なぜかPicoDVIを動かしていると止まらない
     //pico-sdk/lib/tinyusb/src/osal/osal_pico.h　のosal_task_delay()のsleepをwhileループに置き換えるとPicoDVIなしで一応解決する
-    tuh_task();
-    putc_long_press_key();
+    if (usb_cdc_mode) {
+        tud_task();
+        // Resend title/OK when a CDC terminal connects (DTR rises),
+        // so opening the terminal after boot still shows the prompt.
+        bool cdc_connected = tud_cdc_connected();
+        if (cdc_connected && !cdc_was_connected) {
+            tud_cdc_write_str("\r\n");
+            tud_cdc_write_str(IJB_TITLE);
+            tud_cdc_write_str("OK\r\n");
+            tud_cdc_write_flush();
+        }
+        cdc_was_connected = cdc_connected;
+        while (tud_cdc_available()) {
+            uint8_t ch = (uint8_t)tud_cdc_read_char();
+            if (ch == ESC) {
+                _g.key_flg_esc = (_g.uartmode_rxd & 2) == 0;
+            }
+            if (_g.uartmode_rxd & 1) {
+                key_pushc(ch);
+            }
+        }
+        tud_cdc_write_flush();
+    } else {
+        tuh_task();
+        putc_long_press_key();
+    }
     return true;
 }
 
@@ -201,9 +234,98 @@ void pico_init() {
     gpio_set_dir(PICO_LED_PIN, GPIO_OUT);
     gpio_put(PICO_LED_PIN, 1);
 
-    // init host stack on configured roothub port
-    tuh_init(BOARD_TUH_RHPORT);
-    tuh_task();//消すと起動時にキーボード接続していた時に、認識しない時がある？
+    // USB mode select by BTN press duration at power-on.
+    // BTN is judged by ADC reading, same as IJB_btn() (is_adc_high),
+    // not by digital gpio_get. Both values are reported on UART for debug.
+    // If BTN is pressed, boot waits until it is released:
+    //   released within 1s  -> host mode + FILE0 auto-run (original)
+    //   held over 1s        -> LED blinks while held, then CDC mode
+    gpio_init(BTN);
+    gpio_set_dir(BTN, GPIO_IN);
+    gpio_pull_up(BTN);
+    sleep_us(100);
+    int btn_digital = gpio_get(BTN);
+    adc_init();
+    adc_gpio_init(BTN);
+    gpio_pull_up(BTN);
+    sleep_ms(1);
+    // Board LED (GP2, the IchigoJam LED) joins the Pico onboard LED
+    // (GP25) for the long-press blink, whichever is visible.
+    gpio_init(LED);
+    gpio_set_dir(LED, GPIO_OUT);
+    gpio_put(LED, 0);
+    int btn_adc = 0;
+    uint32_t btn_press_ms = 0;
+    {
+        int sum = 0;
+        for (int i = 0; i < 16; i++) {
+            sum += get_adc_volt(BTN);
+        }
+        btn_adc = sum / 16;
+    }
+    if (btn_adc <= ANA_THRESHOLD) {
+        uint32_t start = time_us_32();
+        int released_streak = 0;
+        bool long_press = false;
+        while (released_streak < 4) { // 4 x 5ms = release debounce
+            int sum = 0;
+            for (int i = 0; i < 16; i++) {
+                sum += get_adc_volt(BTN);
+            }
+            btn_adc = sum / 16;
+            uint32_t elapsed_ms = (time_us_32() - start) / 1000;
+            if (btn_adc <= ANA_THRESHOLD) {
+                released_streak = 0;
+                btn_press_ms = elapsed_ms;
+                if (elapsed_ms > 1000) {
+                    long_press = true;
+                    int phase = (elapsed_ms / 125) & 1; // ~4Hz blink
+                    gpio_put(PICO_LED_PIN, phase);
+                    gpio_put(LED, phase);
+                }
+            } else {
+                released_streak++;
+            }
+            sleep_ms(5);
+        }
+        gpio_put(PICO_LED_PIN, 1); // restore: onboard LED on
+        gpio_put(LED, 0);          // board LED off (io_init default)
+        if (long_press) {
+            usb_cdc_mode = true;
+        } else {
+            btn_boot_short_press = true;
+        }
+    }
+#ifdef PCDC_FORCE_CDC
+    usb_cdc_mode = true;
+#endif
+    {
+        char dbg[128];
+        snprintf(dbg, sizeof(dbg), "\r\nUSB MODE: %s%s (BTN ADC=%d DIG=%d PRESS=%lums)\r\n",
+            usb_cdc_mode ? "CDC" : "HOST",
+#ifdef PCDC_FORCE_CDC
+            " FORCED",
+#else
+            "",
+#endif
+            btn_adc, btn_digital, (unsigned long)btn_press_ms);
+        uart_puts(UART_ID, dbg);
+    }
+    if (usb_cdc_mode) {
+        // Explicit device init on port 0. tusb_init() alone was a no-op
+        // here because CFG_TUSB_RHPORT0_MODE was not defined.
+        tud_init(0);
+        // Give the PC a chance to enumerate so the title is not missed.
+        uint32_t start = time_us_32();
+        while (!tud_cdc_connected() && time_us_32() - start < 3000000) {
+            tud_task();
+        }
+        cdc_was_connected = tud_cdc_connected();
+    } else {
+        // init host stack on configured roothub port
+        tuh_init(BOARD_TUH_RHPORT);
+        tuh_task();//消すと起動時にキーボード接続していた時に、認識しない時がある？
+    }
     add_repeating_timer_us(-16666, timer, NULL, &out);//60FPS
 }
 
@@ -241,9 +363,15 @@ void ichigojam_init() {
     uart_init_IJ();
     i2c0_init();
 
-    int sleepflg = getSleepFlag();//起動時ボタンを押していたらtrue
-    sleepflg |= is_arun();//プログラムの先頭が@ARUNならtrue
-    sleepflg |= watchdog_enable_caused_reboot();//SLEEPコマンドで再起動していたらtrue
+    // CDC mode (BTN long press): no FILE0 auto-run, start at the prompt.
+    // Host mode: short BTN press keeps the original FILE0 auto-run,
+    // and @ARUN / SLEEP reboot behave as before.
+    int sleepflg = 0;
+    if (!usb_cdc_mode) {
+        sleepflg = btn_boot_short_press || getSleepFlag();//起動時ボタンを押していたらtrue
+        sleepflg |= is_arun();//プログラムの先頭が@ARUNならtrue
+        sleepflg |= watchdog_enable_caused_reboot();//SLEEPコマンドで再起動していたらtrue
+    }
     if (!sleepflg) {
         psg_beep(10, 3);
     }
