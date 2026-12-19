@@ -1,0 +1,19 @@
+# Build outputs
+build/
+*.elf
+*.bin
+*.hex
+*.dis
+*.map
+*.uf2
+# 配布用UF2は追跡する
+!firmware/*.uf2
+
+# PC console binary
+pc/console/FreshJam
+
+# Editor / OS
+*~
+*.swp
+.DS_Store
+__pycache__/

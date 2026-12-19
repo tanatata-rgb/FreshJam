@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="900" viewBox="0 0 1180 900">
+<rect width="100%" height="100%" fill="#0f172a"/>
+<text x="590" y="42" text-anchor="middle" font-family="sans-serif" font-size="30" font-weight="bold" fill="#f8fafc">FreshJam RP2350B ピン配置（D案・OUT塊ブロック）</text>
+<rect x="430" y="70" width="320" height="760" rx="18" fill="#111827" stroke="#475569" stroke-width="3"/>
+<text x="590" y="105" text-anchor="middle" font-family="sans-serif" font-size="20" fill="#e2e8f0">WeAct RP2350B</text>
+<text x="590" y="132" text-anchor="middle" font-family="sans-serif" font-size="15" fill="#94a3b8">KEY / RST / BOOT</text>
+<rect x="525" y="745" width="130" height="58" rx="8" fill="#e5e7eb"/>
+<text x="590" y="780" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#111827">USB-C</text>
+<circle cx="445" cy="160" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="160" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="160" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="160" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="165" text-anchor="end" font-family="sans-serif" font-size="16" fill="#34d399">IN9 GP26</text>
+<text x="492" y="165" font-family="sans-serif" font-size="14" fill="#facc15">LED GP25</text>
+<text x="688" y="165" text-anchor="end" font-family="sans-serif" font-size="14" fill="#facc15">WSLED GP24</text>
+<text x="752" y="165" font-family="sans-serif" font-size="16" fill="#facc15">BTN GP23</text>
+<circle cx="445" cy="198" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="198" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="198" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="198" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="203" text-anchor="end" font-family="sans-serif" font-size="16" fill="#34d399">IN10 GP28</text>
+<text x="492" y="203" font-family="sans-serif" font-size="14" fill="#34d399">IN13 GP27</text>
+<text x="688" y="203" text-anchor="end" font-family="sans-serif" font-size="14" fill="#94a3b8">SP/I2S GP22</text>
+<text x="752" y="203" font-family="sans-serif" font-size="16" fill="#f59e0b">OUT16/DAC16 GP21</text>
+<circle cx="445" cy="236" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="236" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="236" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="236" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="241" text-anchor="end" font-family="sans-serif" font-size="16" fill="#34d399">IN11 GP30</text>
+<text x="492" y="241" font-family="sans-serif" font-size="14" fill="#34d399">IN14 GP29</text>
+<text x="688" y="241" text-anchor="end" font-family="sans-serif" font-size="14" fill="#38bdf8">OUT12/DAC12 GP20</text>
+<text x="752" y="241" font-family="sans-serif" font-size="16" fill="#f59e0b">OUT15/DAC15 GP19</text>
+<circle cx="445" cy="274" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="274" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="274" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="274" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="279" text-anchor="end" font-family="sans-serif" font-size="16" fill="#34d399">IN12 GP32</text>
+<text x="492" y="279" font-family="sans-serif" font-size="14" fill="#34d399">IN15 GP31</text>
+<text x="688" y="279" text-anchor="end" font-family="sans-serif" font-size="14" fill="#38bdf8">OUT11/DAC11 GP18</text>
+<text x="752" y="279" font-family="sans-serif" font-size="16" fill="#f59e0b">OUT14/DAC14 GP17</text>
+<circle cx="445" cy="312" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="312" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="312" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="312" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="317" text-anchor="end" font-family="sans-serif" font-size="16" fill="#facc15">17番 GP34</text>
+<text x="492" y="317" font-family="sans-serif" font-size="14" fill="#34d399">IN16 GP33</text>
+<text x="688" y="317" text-anchor="end" font-family="sans-serif" font-size="14" fill="#38bdf8">OUT10/DAC10 GP16</text>
+<text x="752" y="317" font-family="sans-serif" font-size="16" fill="#f59e0b">OUT13/DAC13 GP15</text>
+<circle cx="445" cy="350" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="350" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="350" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="350" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="355" text-anchor="end" font-family="sans-serif" font-size="16" fill="#94a3b8">I2S LRCK GP36</text>
+<text x="492" y="355" font-family="sans-serif" font-size="14" fill="#94a3b8">I2S BCK GP35</text>
+<text x="688" y="355" text-anchor="end" font-family="sans-serif" font-size="14" fill="#38bdf8">OUT9/DAC9 GP14</text>
+<text x="752" y="355" font-family="sans-serif" font-size="16" fill="#f59e0b">OUT8 GP13</text>
+<circle cx="445" cy="388" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="388" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="388" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="388" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="393" text-anchor="end" font-family="sans-serif" font-size="16" fill="#94a3b8">SPI予備 GP38</text>
+<text x="492" y="393" font-family="sans-serif" font-size="14" fill="#94a3b8">SPI予備 GP37</text>
+<text x="688" y="393" text-anchor="end" font-family="sans-serif" font-size="14" fill="#38bdf8">OUT4 GP12</text>
+<text x="752" y="393" font-family="sans-serif" font-size="16" fill="#f59e0b">OUT7 GP11</text>
+<circle cx="445" cy="426" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="426" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="426" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="426" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="431" text-anchor="end" font-family="sans-serif" font-size="16" fill="#a78bfa">IN1/ANA1 GP40</text>
+<text x="492" y="431" font-family="sans-serif" font-size="14" fill="#94a3b8">SPI予備 GP39</text>
+<text x="688" y="431" text-anchor="end" font-family="sans-serif" font-size="14" fill="#38bdf8">OUT3 GP10</text>
+<text x="752" y="431" font-family="sans-serif" font-size="16" fill="#f59e0b">OUT6 GP9</text>
+<circle cx="445" cy="464" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="464" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="464" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="464" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="469" text-anchor="end" font-family="sans-serif" font-size="16" fill="#a78bfa">IN2/ANA2 GP42</text>
+<text x="492" y="469" font-family="sans-serif" font-size="14" fill="#a78bfa">IN5/ANA5 GP41</text>
+<text x="688" y="469" text-anchor="end" font-family="sans-serif" font-size="14" fill="#38bdf8">OUT2 GP8</text>
+<text x="752" y="469" font-family="sans-serif" font-size="16" fill="#f59e0b">OUT5 GP7</text>
+<circle cx="445" cy="502" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="502" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="502" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="502" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="507" text-anchor="end" font-family="sans-serif" font-size="16" fill="#a78bfa">IN3/ANA3 GP44</text>
+<text x="492" y="507" font-family="sans-serif" font-size="14" fill="#a78bfa">IN6/ANA6 GP43</text>
+<text x="688" y="507" text-anchor="end" font-family="sans-serif" font-size="14" fill="#38bdf8">OUT1 GP6</text>
+<text x="752" y="507" font-family="sans-serif" font-size="16" fill="#f472b6">UART1 RX GP5</text>
+<circle cx="445" cy="540" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="540" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="540" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="540" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="545" text-anchor="end" font-family="sans-serif" font-size="16" fill="#a78bfa">IN4/ANA4 GP46</text>
+<text x="492" y="545" font-family="sans-serif" font-size="14" fill="#a78bfa">IN7/ANA7 GP45</text>
+<text x="688" y="545" text-anchor="end" font-family="sans-serif" font-size="14" fill="#f472b6">UART1 TX GP4</text>
+<text x="752" y="545" font-family="sans-serif" font-size="16" fill="#f472b6">I2C SCL GP3</text>
+<circle cx="445" cy="578" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="578" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="578" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="578" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="583" text-anchor="end" font-family="sans-serif" font-size="16" fill="#cbd5e1">RUN </text>
+<text x="492" y="583" font-family="sans-serif" font-size="14" fill="#a78bfa">IN8/ANA8 GP47</text>
+<text x="688" y="583" text-anchor="end" font-family="sans-serif" font-size="14" fill="#f472b6">I2C SDA GP2</text>
+<text x="752" y="583" font-family="sans-serif" font-size="16" fill="#f472b6">UART0 RX GP1</text>
+<circle cx="445" cy="616" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="616" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="616" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="616" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="621" text-anchor="end" font-family="sans-serif" font-size="16" fill="#cbd5e1">3V3 </text>
+<text x="492" y="621" font-family="sans-serif" font-size="14" fill="#cbd5e1">3V3 </text>
+<text x="688" y="621" text-anchor="end" font-family="sans-serif" font-size="14" fill="#f472b6">UART0 TX GP0</text>
+<text x="752" y="621" font-family="sans-serif" font-size="16" fill="#cbd5e1">VREF </text>
+<circle cx="445" cy="654" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="654" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="654" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="654" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="659" text-anchor="end" font-family="sans-serif" font-size="16" fill="#cbd5e1">GND </text>
+<text x="492" y="659" font-family="sans-serif" font-size="14" fill="#cbd5e1">EN </text>
+<text x="688" y="659" text-anchor="end" font-family="sans-serif" font-size="14" fill="#cbd5e1">GND </text>
+<text x="752" y="659" font-family="sans-serif" font-size="16" fill="#cbd5e1">GND </text>
+<circle cx="445" cy="692" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="475" cy="692" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="705" cy="692" r="7" fill="#fbbf24" stroke="#92400e"/>
+<circle cx="735" cy="692" r="7" fill="#fbbf24" stroke="#92400e"/>
+<text x="430" y="697" text-anchor="end" font-family="sans-serif" font-size="16" fill="#cbd5e1">GND </text>
+<text x="492" y="697" font-family="sans-serif" font-size="14" fill="#cbd5e1">GND </text>
+<text x="688" y="697" text-anchor="end" font-family="sans-serif" font-size="14" fill="#cbd5e1">5V </text>
+<text x="752" y="697" font-family="sans-serif" font-size="16" fill="#cbd5e1">VBUS </text>
+</svg>
