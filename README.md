@@ -89,6 +89,8 @@ cmake --build build
 出力は `build/FreshJam-rp2350.uf2` です。ボード定義は
 `weact_studio_rp2350b_core`、プラットフォームは `rp2350-arm-s` です。
 検証済み環境: Pico SDK 2.2.1、Arm GCC 14.3.0、CMake 3.28.3。
+なお、picotoolが未導入の環境では初回cmake configure時に
+picotoolを自動取得するため、ネットワーク接続が必要です。
 
 ### PCコンソール版（`pc/`）
 
@@ -126,6 +128,8 @@ python3 tests/run_dac_tests.py # DACシグマデルタ／パース模擬
 ## 実機検証状況
 
 2026-12-19にUF2 v0.2で、デジタルOUT／IN全16ch、17番、PWM全17ポート独立周期の同時動作、並列DAC8ch、SP（BEEP／PLAY）とPWMの競合解消、17系統配列・エイリアス・COPY、ソフトウェアRESET、SAVE／LOAD、WS.LED、IchigoTTY接続を実機確認しました。起動時グリッチ、DACのRC経由定量測定、@ARUN抑止、UART1／I2C実デバイス、長時間稼働などは未確認です。詳細は[仕様書](docs/specification.md)第13章を参照してください。
+
+2026-12-19に、build/を除いたソース一式からクリーンビルドし、生成UF2が実機確認済みv0.2とmd5一致することを確認しました（再現性確認）。
 
 ## ライセンスと商標
 

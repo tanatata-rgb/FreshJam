@@ -22,6 +22,8 @@ Output: `build/FreshJam-rp2350.uf2`. Write it in BOOTSEL mode.
 Verified build environment (2026-12-19): Pico SDK 2.2.1 and Arm GCC
 14.3.0 bundled with Arduino-Pico 5.5.0, CMake 3.28.3, board
 `weact_studio_rp2350b_core`, platform `rp2350-arm-s`.
+Note: if picotool is not installed, the first cmake configure
+downloads it automatically, so a network connection is required.
 
 ## Console
 
