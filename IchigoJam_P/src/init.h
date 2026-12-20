@@ -249,8 +249,9 @@ void pico_init() {
     adc_gpio_init(BTN);
     gpio_pull_up(BTN);
     sleep_ms(1);
-    // Board LED (GP2, the IchigoJam LED) joins the Pico onboard LED
-    // (GP25) for the long-press blink, whichever is visible.
+    // Board LED (GP2, the IchigoJam LED) blinks for the long press.
+    // The Pico onboard LED (GP25) stays on and is not used for this,
+    // so the two indicators keep separate roles.
     gpio_init(LED);
     gpio_set_dir(LED, GPIO_OUT);
     gpio_put(LED, 0);
@@ -280,7 +281,6 @@ void pico_init() {
                 if (elapsed_ms > 1000) {
                     long_press = true;
                     int phase = (elapsed_ms / 125) & 1; // ~4Hz blink
-                    gpio_put(PICO_LED_PIN, phase);
                     gpio_put(LED, phase);
                 }
             } else {
@@ -288,8 +288,7 @@ void pico_init() {
             }
             sleep_ms(5);
         }
-        gpio_put(PICO_LED_PIN, 1); // restore: onboard LED on
-        gpio_put(LED, 0);          // board LED off (io_init default)
+        gpio_put(LED, 0); // board LED off (io_init default)
         if (long_press) {
             usb_cdc_mode = true;
         } else {
